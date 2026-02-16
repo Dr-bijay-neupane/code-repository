@@ -62,7 +62,7 @@ def main():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
-                \
+                
         screen.fill(BLACK)  
         midpoint_circle(300, 300, 100)
         midpoint_circle(250,270, 20) 
