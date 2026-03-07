@@ -58,3 +58,4 @@ class B(A):
 
 a=B()
 a.show()
+print("HE")

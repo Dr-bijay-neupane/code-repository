@@ -1,13 +1,2 @@
-dx = x2 - x1
-    dy = y2 - y1
-
-    if abs(dx) > abs(dy):
-        steps = abs(dx)
-    else:
-        steps = abs(dy)
-
-    xinc = dx / steps
-    yinc = dy / steps
-
-    x = x1
-    y = y1
+sun_dir_x = math.cos(math.radians(sun_angle))
+        sun_dir_y = -math.sin(math.radians(sun_angle))
