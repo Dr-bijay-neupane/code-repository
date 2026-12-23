@@ -1,0 +1,29 @@
+.container{
+
+    width: 1000px;
+    height: 600px;
+    background-color: rgb(176, 198, 206);
+    display: flex;
+    position: relative;
+}
+
+.box1{
+    position: absolute;
+    right: 0%;
+    width: 130px;
+    height: 150px;
+    background-color: rgb(42, 100, 123);
+}
+
+.box2{
+    margin: 100px;
+    width: 120px;
+    height: 200px;
+    background-color: rgb(15, 124, 31);
+}
+
+.box3{
+    width: 100px;
+    height: 100px;
+    background-color: rgb(92, 3, 70);
+}
