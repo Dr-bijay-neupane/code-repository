@@ -1,28 +1,31 @@
-let box1 = document.getElementById("box1");
-let box2 = document.getElementById("box2");
-let box3 = document.getElementById("box3");
-let box4 = document.getElementById("box4");
+const quadrants = document.querySelectorAll(".quadrant");
+const resetDelay = 180;
 
-box1.addEventListener("mouseenter", function() {
-    box1.style.backgroundColor = "red";
-});
+quadrants.forEach(function (quadrant) {
+    let resetTimer;
 
-box2.addEventListener("mouseenter", function() {
-    box2.style.backgroundColor = "blue";
-});
+    function activateQuadrant() {
+        quadrant.classList.add("is-active");
 
-box3.addEventListener("mouseenter", function() {
-    box3.style.backgroundColor = "green";
-});
+        // Restart the timer every time the pointer moves.
+        clearTimeout(resetTimer);
 
-box4.addEventListener("mouseenter", function() {
-    box4.style.backgroundColor = "yellow";
-});
+        resetTimer = setTimeout(function () {
+            quadrant.classList.remove("is-active");
+        }, resetDelay);
+    }
 
-let boxes = document.querySelectorAll(".box");
+    function resetQuadrant() {
+        clearTimeout(resetTimer);
+        quadrant.classList.remove("is-active");
+    }
 
-boxes.forEach(function(box) {
-    box.addEventListener("mouseleave", function() {
-        box.style.backgroundColor = "white";
-    });
+    // Works with mouse, touch, and pen input.
+    quadrant.addEventListener("pointermove", activateQuadrant);
+    quadrant.addEventListener("pointerdown", activateQuadrant);
+    quadrant.addEventListener("pointerup", activateQuadrant);
+
+    // Return to white as soon as the pointer leaves this quadrant.
+    quadrant.addEventListener("pointerleave", resetQuadrant);
+    quadrant.addEventListener("pointercancel", resetQuadrant);
 });
