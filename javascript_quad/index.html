@@ -3,17 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f4f5f7">
+    <meta name="description" content="A simple interactive four-quadrant color experiment.">
+    <title>Quadrant Playground</title>
     <link rel="stylesheet" href="style.css">
-    <title>Document</title>
+    <script src="script.js" defer></script>
 </head>
 <body>
-     <div class="container">
-        <div class="box" id="box1"></div>
-        <div class="box" id="box2"></div>
-        <div class="box" id="box3"></div>
-        <div class="box" id="box4"></div>
-    </div>
+    <main class="container" aria-label="Interactive four-quadrant color playground">
+        <h1 class="visually-hidden">Quadrant Playground</h1>
 
-    <script src="script.js"></script>
+        <section class="quadrant quadrant--one" data-color="coral" aria-label="Quadrant one, coral">
+            <span class="quadrant__number">01</span>
+            <h2>Coral</h2>
+            <p>Move your pointer here</p>
+        </section>
+
+        <section class="quadrant quadrant--two" data-color="blue" aria-label="Quadrant two, blue">
+            <span class="quadrant__number">02</span>
+            <h2>Blue</h2>
+            <p>Move your pointer here</p>
+        </section>
+
+        <section class="quadrant quadrant--three" data-color="green" aria-label="Quadrant three, green">
+            <span class="quadrant__number">03</span>
+            <h2>Green</h2>
+            <p>Move your pointer here</p>
+        </section>
+
+        <section class="quadrant quadrant--four" data-color="yellow" aria-label="Quadrant four, yellow">
+            <span class="quadrant__number">04</span>
+            <h2>Yellow</h2>
+            <p>Move your pointer here</p>
+        </section>
+    </main>
 </body>
 </html>
