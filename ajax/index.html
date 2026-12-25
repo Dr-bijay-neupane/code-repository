@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+  <h2>AJAX Example</h2>
+
+  <div id="content" style="border: 1px solid gray; padding: 20px; margin-bottom: 10px;">
+    Original Text.
+  </div>
+
+  <button onclick="loadData()">Get New Data</button>
+
+  <script>
+    function loadData() {
+      // 1. Request data from a URL (or local file)
+      fetch('https://jsonplaceholder.typicode.com/posts/1') 
+        .then(response => response.json()) // 2. Convert response to JSON
+        .then(data => {
+          // 3. Update the HTML page instantly
+          document.getElementById("conteExplain the DIKW Pyramid. How does Data transform into Wisdom?nt").innerText = data.title;
+          document.getElementById("content").style.backgroundColor = "#e0f2f1";
+        })
+        .catch(error => console.error('Error:', error));
+    }
+  </script>
+
+</body>
+</html>

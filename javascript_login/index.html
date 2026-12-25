@@ -1,32 +1,112 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Login Page</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Website</title>
+
     <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
 </head>
+
 <body>
 
-    <nav>
-        <h2>My Website</h2>
+    <header>
+        <nav class="navbar">
 
-        <a href="#">Home</a>
-        <a href="#">About</a>
-        <a href="#" id="loginLink">Login</a>77
-    </nav>
+            <h2 class="logo">MyWebsite.</h2>
 
-    <div id="loginForm">
-        <h2>Login</h2>
+            <div class="nav-links">
+                <a href="#">Home</a>
+                <a href="#">About</a>
+                <button id="loginLink" class="login-link">
+                    Login
+                </button>
+            </div>
 
-        <input type="text" placeholder="Username">
-        <br><br>
+        </nav>
+    </header>
 
-        <input type="password" placeholder="Password">
-        <br><br>
 
-        <button id="submitBtn">Submit</button>
+    <main class="hero">
+
+        <div class="hero-content">
+            <p class="tagline">WELCOME TO MY WEBSITE</p>
+
+            <h1>Build Something <span>Great.</span></h1>
+
+            <p>
+                A simple and modern website created using
+                HTML, CSS and JavaScript.
+            </p>
+
+            <button id="heroLogin" class="primary-btn">
+                Get Started
+            </button>
+        </div>
+
+    </main>
+
+
+    <!-- Login Modal -->
+
+    <div id="loginOverlay" class="overlay" aria-hidden="true">
+
+        <div class="login-box" role="dialog" aria-modal="true"
+            aria-labelledby="loginTitle">
+
+            <button id="closeBtn" class="close-btn"
+                aria-label="Close login form">
+                &times;
+            </button>
+
+            <h2 id="loginTitle">Welcome Back</h2>
+
+            <p class="form-description">
+                Please enter your details to continue.
+            </p>
+
+
+            <form id="loginForm">
+
+                <div class="input-group">
+                    <label for="username">Username</label>
+
+                    <input
+                        type="text"
+                        id="username"
+                        placeholder="Enter your username"
+                        required
+                    >
+                </div>
+
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Enter your password"
+                        minlength="6"
+                        required
+                    >
+                </div>
+
+
+                <button type="submit" class="submit-btn">
+                    Login
+                </button>
+
+                <p id="message" aria-live="polite"></p>
+
+            </form>
+
+        </div>
+
     </div>
-
-    <script src="script.js"></script>
 
 </body>
 </html>
