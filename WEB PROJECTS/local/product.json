@@ -1,0 +1,27 @@
+
+[
+    {
+        "id": 1,
+        "name": "Wireless Headphones",
+        "price": 1500,
+        "emoji": "🎧"
+    },
+    {
+        "id": 2,
+        "name": "Smart Watch",
+        "price": 2500,
+        "emoji": "⌚"
+    },
+    {
+        "id": 3,
+        "name": "Smartphone",
+        "price": 15000,
+        "emoji": "📱"
+    },
+    {
+        "id": 4,
+        "name": "School Bag",
+        "price": 1200,
+        "emoji": "🎒"
+    }
+]
