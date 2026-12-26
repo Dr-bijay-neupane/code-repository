@@ -1,90 +1,72 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Daraz Mini Shopping</title>
-
+    <title>Daraz Mini | Smart Shopping</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <!-- Header -->
-    <header>
-        <h1>🛍️ Daraz Mini</h1>
-        <p>Your favourite online shopping store</p>
-
-        <div class="cart">
-            🛒 My Cart: <span id="cartCount">0</span>
-        </div>
+    <header class="topbar">
+        <a class="logo" href="#">daraz<span>mini</span></a>
+        <p>Everything you love, in one place.</p>
+        <div class="cart-badge">🛒 Cart <strong id="cartCount">0</strong></div>
     </header>
 
-
     <main>
-
-        <!-- Search Section -->
-        <section class="search-section">
-
-            <h2>Find Your Products 🔍</h2>
-
-            <input
-                type="text"
-                id="search"
-                placeholder="Search products..."
-            >
-
-            <input
-                type="text"
-                id="deliveryNote"
-                placeholder="Enter your delivery note..."
-            >
-
-            <p class="session-info">
-                Search and delivery notes are saved using Session Storage.
-            </p>
-
+        <section class="hero">
+            <div>
+                <p class="eyebrow">WELCOME TO DARAZ MINI</p>
+                <h1>Find your next<br><span>favourite thing.</span></h1>
+                <p class="hero-text">Explore everyday essentials and great tech deals.</p>
+            </div>
+            <div class="hero-art">🛍️</div>
         </section>
 
+        <section class="search-area">
+            <label for="search">What are you looking for?</label>
+            <div class="search-box">
+                <span>🔎</span>
+                <input id="search" type="text" placeholder="Try “smart” or “headphones”" autocomplete="off">
+                <button id="searchButton" type="button">Search</button>
+                <div id="suggestions" class="suggestions"></div>
+            </div>
+            <p class="hint">Live suggestions are loaded with AJAX as you type.</p>
+        </section>
 
-        <!-- Products Section -->
-        <h2 class="heading">Explore Products</h2>
+        <section class="note-area">
+            <label for="deliveryNote">Delivery note <span>(saved for this tab session)</span></label>
+            <input id="deliveryNote" type="text" placeholder="e.g. Please call when you arrive">
+        </section>
+
+        <section class="section-heading">
+            <div>
+                <p class="eyebrow">HANDPICKED FOR YOU</p>
+                <h2 id="productHeading">Popular products</h2>
+            </div>
+            <span class="ajax-label"><i></i> Products loaded with AJAX</span>
+        </section>
 
         <p id="loading">Loading products...</p>
+        <section class="products" id="productList"></section>
 
-        <section class="products" id="productList">
-        </section>
-
-
-        <!-- Shopping Cart -->
         <section class="cart-section">
-
-            <h2>🛒 Your Shopping Cart</h2>
-
-            <div id="cartItems"></div>
-
-            <h3 id="total">Total: Rs. 0</h3>
-
-            <button class="clear" onclick="clearCart()">
-                Clear Cart
-            </button>
-
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">YOUR PICKS</p>
+                    <h2>Shopping cart</h2>
+                </div>
+                <span class="saved-label">● Saved in Local Storage</span>
+            </div>
+            <div id="cartItems"><p class="empty-cart">Your cart is empty. Add something you like!</p></div>
+            <div class="cart-bottom">
+                <h3 id="total">Total: Rs. 0</h3>
+                <button class="clear" onclick="clearCart()">Clear cart</button>
+            </div>
         </section>
-
     </main>
 
-
-    <!-- Footer -->
-    <footer>
-        <p>Daraz Mini | AJAX, Local Storage and Session Storage</p>
-        <p>Web Programming Practical Project</p>
-    </footer>
-
-
+    <footer>Daraz Mini · A learning project demonstrating AJAX, Local Storage and Session Storage.</footer>
     <script src="script.js"></script>
-
 </body>
 </html>
