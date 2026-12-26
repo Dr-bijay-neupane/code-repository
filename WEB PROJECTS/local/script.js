@@ -11,7 +11,7 @@ xhr.onload = function () {
         document.getElementById("loading").style.display = "none";
 
         // Show popular products before the user searches
-        displayProducts(products);
+        displayProducts(products.slice(0, 8));
         displayCart();
 
         // Restore the previous search in this tab
@@ -120,6 +120,12 @@ function showSuggestions(matches) {
 
 // Filter products shown on the page
 function filterProducts(word) {
+    if (word === "") {
+        document.getElementById("productHeading").innerText = "Popular products";
+        displayProducts(products.slice(0, 8));
+        return;
+    }
+
     let result = products.filter(product =>
         product.name.toLowerCase().includes(word.toLowerCase())
     );
