@@ -38,6 +38,7 @@ function displayProducts(items) {
 
     if (items.length === 0) {
         list.innerHTML = "<p>No products found. Try another search.</p>";
+        $("#productList").hide().fadeIn(250);
         return;
     }
 
@@ -51,6 +52,9 @@ function displayProducts(items) {
             </div>
         `;
     });
+
+    // jQuery fade-in animation for product cards
+    $("#productList").hide().fadeIn(250);
 }
 
 
@@ -63,8 +67,8 @@ search.addEventListener("input", function () {
     sessionStorage.setItem("search", word);
 
     if (word === "") {
-        suggestions.style.display = "none";
-        displayProducts(products);
+        $("#suggestions").stop(true, true).fadeOut(100);
+        displayProducts(products.slice(0, 8));
         document.getElementById("productHeading").innerText = "Popular products";
         return;
     }
@@ -95,7 +99,7 @@ function showSuggestions(matches) {
 
     if (matches.length === 0) {
         suggestions.innerHTML = '<div class="suggestion">No matching products</div>';
-        suggestions.style.display = "block";
+        $("#suggestions").stop(true, true).fadeIn(150);
         return;
     }
 
