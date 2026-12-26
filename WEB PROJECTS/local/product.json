@@ -1,27 +1,26 @@
-
 [
     {
         "id": 1,
         "name": "Wireless Headphones",
         "price": 1500,
-        "emoji": "🎧"
+        "image": "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=500"
     },
     {
         "id": 2,
         "name": "Smart Watch",
         "price": 2500,
-        "emoji": "⌚"
+        "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500"
     },
     {
         "id": 3,
         "name": "Smartphone",
         "price": 15000,
-        "emoji": "📱"
+        "image": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500"
     },
     {
         "id": 4,
         "name": "School Bag",
         "price": 1200,
-        "emoji": "🎒"
+        "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500"
     }
 ]
