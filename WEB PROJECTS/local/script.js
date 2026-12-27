@@ -466,3 +466,17 @@ function nextQuizQuestion() {
     document.getElementById("quizFeedback").textContent = "";
 }
 document.getElementById("nextQuiz").addEventListener("click", nextQuizQuestion);
+
+ 
+// Small interactive navigation details.
+const progressBar = document.getElementById("readingProgress");
+const topButton = document.getElementById("backToTop");
+window.addEventListener("scroll", function(){
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
+    progressBar.style.width = progress + "%";
+    topButton.classList.toggle("visible", window.scrollY > 450);
+});
+topButton.addEventListener("click", function(){
+    $("html, body").stop().animate({scrollTop: 0}, 450);
+});
