@@ -78,6 +78,47 @@
         <p id="loading">Opening the archive...</p>
         <section class="products" id="productList"></section>
 
+
+        <section class="experience-grid">
+            <section class="experience-card detective-card" id="detective">
+                <p class="eyebrow">THE ARCHIVE CHALLENGE</p>
+                <h2>🕵️ Artifact Detective</h2>
+                <p id="detectiveClue">A mystery artifact is waiting. Read the clue and make your guess.</p>
+                <div id="detectiveOptions" class="detective-options"></div>
+                <p id="detectiveFeedback" class="feature-feedback" aria-live="polite"></p>
+                <button id="newMystery" class="feature-button" type="button">New mystery</button>
+            </section>
+
+            <section class="experience-card mystery-card" id="dailyDiscovery">
+                <p class="eyebrow">A SECRET FROM THE ARCHIVE</p>
+                <h2>🎁 Mystery Discovery</h2>
+                <p>A surprise collectible has been selected for this visit.</p>
+                <div id="mysteryContent" class="mystery-content">
+                    <span class="mystery-symbol">?</span>
+                    <strong>Something from the past is waiting...</strong>
+                </div>
+                <button id="revealMystery" class="feature-button" type="button">Reveal today's discovery</button>
+            </section>
+        </section>
+
+        <section class="personal-museum" id="personalMuseum">
+            <div class="museum-heading">
+                <div>
+                    <p class="eyebrow">YOUR PRIVATE EXHIBITION</p>
+                    <h2>🏛️ My Personal Museum</h2>
+                    <p class="section-description">Build a small exhibition from the pieces you discover.</p>
+                </div>
+                <span class="museum-count" id="museumCount">0 exhibits</span>
+            </div>
+            <div class="museum-name-row">
+                <label for="museumName">Name your museum</label>
+                <input id="museumName" type="text" maxlength="35" placeholder="e.g. Wonders of the Ancient World">
+            </div>
+            <div id="museumItems" class="museum-items">
+                <p class="empty-cart">Your museum is empty. Add an artifact using “Add to museum”.</p>
+            </div>
+        </section>
+
         <section class="cart-section">
             <div class="section-heading">
                 <div>
