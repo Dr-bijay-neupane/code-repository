@@ -3,70 +3,111 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daraz Mini | Smart Shopping</title>
+    <meta name="description" content="Discover history-inspired collectibles and heritage keepsakes at Heritage Vault.">
+    <title>Heritage Vault | Stories You Can Keep</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <header class="topbar">
-        <a class="logo" href="#">daraz<span>mini</span></a>
-        <p>Everything you love, in one place.</p>
-        <div class="cart-badge">🛒 Cart <strong id="cartCount">0</strong></div>
+        <a class="logo" href="#">HERITAGE<span> VAULT</span></a>
+        <p>Little objects. Great stories.</p>
+        <div class="cart-badge">🧺 Collection bag <strong id="cartCount">0</strong></div>
     </header>
 
     <main>
         <section class="hero">
-            <div>
-                <p class="eyebrow">WELCOME TO DARAZ MINI</p>
-                <h1>Find your next<br><span>favourite thing.</span></h1>
-                <p class="hero-text">Explore everyday essentials and great tech deals.</p>
+            <div class="hero-copy">
+                <p class="eyebrow">A LITTLE JOURNEY THROUGH TIME</p>
+                <h1>Bring a piece of<br><span>the past home.</span></h1>
+                <p class="hero-text">Explore history-inspired replicas, vintage curiosities and keepsakes made for curious minds.</p>
+                <a class="hero-link" href="#collection">Explore the collection ↓</a>
             </div>
-            <div class="hero-art">🛍️</div>
+            <div class="hero-art" aria-label="Museum and history themed illustration">🏺</div>
         </section>
 
-        <section class="search-area">
-            <label for="search">What are you looking for?</label>
+        <section class="intro-row">
+            <div>
+                <p class="eyebrow">THE CURIOSITY CABINET</p>
+                <h2>Objects with a story</h2>
+                <p class="section-description">Discover a small collection inspired by different eras and civilizations.</p>
+            </div>
+            <span class="collection-stamp">EST. 2026<br>HISTORY • ART • CULTURE</span>
+        </section>
+
+        <section class="search-area" id="collection">
+            <label for="search">Find an item from the past</label>
             <div class="search-box">
-                <span>🔎</span>
-                <input id="search" type="text" placeholder="Try “smart” or “headphones”" autocomplete="off">
+                <span>⌕</span>
+                <input id="search" type="text" placeholder="Try “Roman”, “map” or “ancient coin”" autocomplete="off">
                 <button id="searchButton" type="button">Search</button>
                 <div id="suggestions" class="suggestions"></div>
             </div>
-            <p class="hint">Showing 8 products. Search to discover 4 more using AJAX.</p>
-        </section>
-
-        <section class="note-area">
-            <label for="deliveryNote">Delivery note <span>(saved for this tab session)</span></label>
-            <input id="deliveryNote" type="text" placeholder="e.g. Please call when you arrive">
+            <p class="hint">8 featured pieces are shown first. Search to discover 4 more from the full archive.</p>
         </section>
 
         <section class="section-heading">
             <div>
-                <p class="eyebrow">HANDPICKED FOR YOU</p>
-                <h2 id="productHeading">Popular products</h2>
+                <p class="eyebrow">CURATED FINDS</p>
+                <h2 id="productHeading">Featured collection</h2>
             </div>
-            <span class="ajax-label"><i></i> Products loaded with AJAX</span>
+            <span class="ajax-label"><i></i> Archive fetched with AJAX</span>
         </section>
 
-        <p id="loading">Loading products...</p>
+        <p id="loading">Opening the archive...</p>
         <section class="products" id="productList"></section>
+
+        <section class="storage-section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">A LITTLE WEB TECHNOLOGY</p>
+                    <h2>Your digital curator desk</h2>
+                </div>
+                <span class="tech-label">Storage in action</span>
+            </div>
+            <div class="storage-grid">
+                <article class="storage-card local-card">
+                    <div class="storage-icon">💾</div>
+                    <p class="storage-type">LOCAL STORAGE</p>
+                    <h3>Your collection bag</h3>
+                    <p>Items in your bag are saved in this browser, even after you close and reopen the website.</p>
+                    <strong id="localStatus">Checking saved collection...</strong>
+                </article>
+                <article class="storage-card session-card">
+                    <div class="storage-icon">⏳</div>
+                    <p class="storage-type">SESSION STORAGE</p>
+                    <h3>Curator's session note</h3>
+                    <p>This note stays in the current browser tab session and is cleared when that session ends.</p>
+                    <label for="curatorNote">Write a note for this visit</label>
+                    <textarea id="curatorNote" rows="3" placeholder="Example: Come back to the Roman collection..."></textarea>
+                    <span id="sessionStatus">Note is stored for this tab.</span>
+                </article>
+            </div>
+        </section>
 
         <section class="cart-section">
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">YOUR PICKS</p>
-                    <h2>Shopping cart</h2>
+                    <p class="eyebrow">YOUR DISCOVERIES</p>
+                    <h2>Collection bag</h2>
                 </div>
-                <span class="saved-label">● Saved in Local Storage</span>
+                <span class="saved-label">● Persisted with Local Storage</span>
             </div>
-            <div id="cartItems"><p class="empty-cart">Your cart is empty. Add something you like!</p></div>
+            <div id="cartItems"><p class="empty-cart">Your bag is empty. Add a piece that catches your eye.</p></div>
             <div class="cart-bottom">
                 <h3 id="total">Total: Rs. 0</h3>
-                <button class="clear" onclick="clearCart()">Clear cart</button>
+                <button class="clear" onclick="clearCart()">Clear bag</button>
             </div>
         </section>
     </main>
 
-    <footer>Daraz Mini · A learning project demonstrating AJAX, Local Storage and Session Storage.</footer>
+    <footer>
+        <strong>HERITAGE VAULT</strong>
+        <p>A student learning project demonstrating AJAX, JSON, Local Storage, Session Storage and jQuery.</p>
+        <small>Items shown are history-inspired decorative replicas and collectibles, not authenticated historical artefacts.</small>
+    </footer>
+
+    <div id="toast" class="toast" role="status"></div>
+
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="script.js"></script>
 </body>
