@@ -27,29 +27,9 @@
       <div class="opening-actions"><a class="button button-light" href="#collection">Browse the collection <span>→</span></a><button class="text-button" id="randomPick">Surprise me ↗</button></div>
       <div class="opening-index"><span>COLLECTABLES · REPLICAS · DECOR</span><span>THE CURRENT COLLECTION</span></div>
     </div>
-    <div class="opening-art">
-      <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-      <div class="artifact-orb"><span>✳</span><small>THE<br>UNKNOWN</small></div>
-      <div class="art-note note-top">ARCHIVE<br>FRAGMENT Nº 01</div><div class="art-note note-bottom">PRESERVE<br>YOUR CURIOSITY</div>
-      <div class="art-cross">✣</div>
-    </div>
+    <div class="opening-art"><div class="hero-photo-wrap"><img id="heroObjectImage" src="" alt="Featured object from the collection"><div class="hero-photo-caption"><span>THE CURATOR’S PICK</span><strong id="heroObjectName">A piece worth discovering</strong></div></div><span class="hero-stamp">OBJECTS<br>WITH A PAST</span></div>
   </section>
 
-  <section class="ticker" aria-label="Archive themes"><div>ANCIENT WORLDS <i>✳</i> LOST CRAFTS <i>✳</i> OBJECT STORIES <i>✳</i> PERSONAL COLLECTIONS <i>✳</i> ANCIENT WORLDS <i>✳</i> LOST CRAFTS <i>✳</i> OBJECT STORIES <i>✳</i></div></section>
-
-  <section class="section-block archive-section" id="collection">
-    <div class="section-kicker"><span>01 / THE ARCHIVE</span><span id="archiveCount">12 OBJECTS</span></div>
-    <div class="section-title-row"><div><p class="eyebrow">THE COLLECTION</p><h2>The collection</h2></div><p class="section-intro">Browse the objects, narrow the collection by period, or search for something particular.</p></div>
-    <div class="archive-controls">
-      <label class="search-field"><span>⌕</span><input id="search" type="search" placeholder="Search objects, eras, materials..." autocomplete="off"><button id="clearSearch" aria-label="Clear search">×</button><div id="suggestions" class="suggestions"></div></label>
-      <div class="control-right"><button id="favoritesToggle" class="filter-toggle">♡ SAVED <span id="favoriteCount">0</span></button><select id="sortProducts" aria-label="Sort collection"><option value="featured">Curator's order</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name: A to Z</option></select></div>
-    </div>
-    <div class="era-rail" id="eraFilters"><button class="era-chip active" data-era="all">Everything <span>↗</span></button></div>
-    <div class="results-line"><span id="resultLabel">SHOWING FEATURED OBJECTS</span><span>SELECT AN OBJECT TO VIEW DETAILS</span></div>
-    <div id="loading" class="loading-state">Opening the archive…</div>
-    <div class="object-grid" id="productList"></div>
-    <button id="showAll" class="load-more">VIEW THE FULL ARCHIVE <span>↓</span></button>
-  </section>
 
   <section class="timeline-section" id="timeline">
     <div class="section-kicker"><span>02 / A SHORT HISTORY</span><span>INTERACTIVE TIMELINE</span></div>
