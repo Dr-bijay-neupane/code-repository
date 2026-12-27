@@ -28,6 +28,8 @@ xhr.onload = function () {
         startDetective();
         prepareMystery();
         displayMuseum();
+        displayCompare();
+        nextQuizQuestion();
     } else {
         document.getElementById("loading").innerText = "The archive could not be loaded. Please refresh.";
     }
@@ -87,6 +89,7 @@ function displayProducts(items) {
                 </div>
                 <button class="quick-view" onclick="openArtifact(${product.id})">Discover its story ↗</button>
                 <button class="add-museum" onclick="addToMuseum(${product.id})">＋ Add to museum</button>
+                <button class="compare-button" onclick="toggleCompare(${product.id})">⇄ Compare</button>
             </article>
         `;
     });
@@ -285,6 +288,9 @@ function showToast(message) {
 let museumItems = JSON.parse(localStorage.getItem("heritageMuseum")) || [];
 let detectiveAnswer = null;
 let mysteryProduct = null;
+let compareItems = [];
+let quizAnswer = null;
+let quizScore = 0;
 
 function startDetective() {
     if (!products.length) return;
@@ -390,3 +396,73 @@ document.getElementById("museumName").addEventListener("input", function() {
 });
 
 // Start the features once the AJAX archive has loaded.
+
+
+// ---------------- ARCHIVE EXPANSION ----------------
+function toggleCompare(id) {
+    if (compareItems.includes(id)) compareItems = compareItems.filter(item => item !== id);
+    else {
+        if (compareItems.length >= 2) { showToast("Compare up to two artifacts at a time."); return; }
+        compareItems.push(id);
+    }
+    displayCompare();
+    renderCollection(search.value.trim());
+}
+function displayCompare() {
+    const box = document.getElementById("compareResults");
+    box.innerHTML = "";
+    if (!compareItems.length) {
+        box.innerHTML = '<p class="empty-cart">No artifacts selected yet. Choose Compare on any two product cards.</p>';
+        return;
+    }
+    compareItems.forEach(id => {
+        const item = products.find(product => product.id === id);
+        if (!item) return;
+        const card = document.createElement("article");
+        card.className = "compare-card";
+        card.innerHTML = '<img src="' + item.image + '" alt="' + item.name + '"><h3>' + item.name + '</h3><p><b>Era:</b> ' + item.era + '<br><b>Category:</b> ' + item.category + '<br><b>Details:</b> ' + item.description + '</p><strong>Rs. ' + item.price.toLocaleString() + '</strong>';
+        box.appendChild(card);
+    });
+}
+document.getElementById("clearCompare").addEventListener("click", function() {
+    compareItems = [];
+    displayCompare();
+    renderCollection(search.value.trim());
+});
+function nextQuizQuestion() {
+    if (!products.length) return;
+    const product = products[Math.floor(Math.random() * products.length)];
+    quizAnswer = product.era;
+    document.getElementById("quizQuestion").textContent = 'Which historical era is associated with "' + product.name + '"?';
+    const eras = [...new Set(products.map(item => item.era))];
+    const options = [quizAnswer];
+    while (options.length < Math.min(4, eras.length)) {
+        const era = eras[Math.floor(Math.random() * eras.length)];
+        if (!options.includes(era)) options.push(era);
+    }
+    options.sort(() => Math.random() - 0.5);
+    const area = document.getElementById("quizAnswers");
+    area.innerHTML = "";
+    options.forEach(era => {
+        const button = document.createElement("button");
+        button.className = "quiz-answer";
+        button.textContent = era;
+        button.addEventListener("click", function() {
+            area.querySelectorAll("button").forEach(choice => choice.disabled = true);
+            if (era === quizAnswer) {
+                this.classList.add("correct");
+                quizScore++;
+                document.getElementById("quizFeedback").textContent = "Correct! Great historical knowledge.";
+            } else {
+                this.classList.add("wrong");
+                document.getElementById("quizFeedback").textContent = "Not quite. The correct era is " + quizAnswer + ".";
+                area.querySelectorAll("button").forEach(choice => { if (choice.textContent === quizAnswer) choice.classList.add("correct"); });
+            }
+            document.getElementById("quizScore").textContent = "Score: " + quizScore;
+            $("#quizFeedback").hide().fadeIn(200);
+        });
+        area.appendChild(button);
+    });
+    document.getElementById("quizFeedback").textContent = "";
+}
+document.getElementById("nextQuiz").addEventListener("click", nextQuizQuestion);
