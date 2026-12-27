@@ -7,12 +7,12 @@
 <title>Heritage Vault — A Cabinet of Curiosities</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="#home"><span class="brand-mark">H<span>V</span></span><span>HERITAGE<br><b>VAULT</b></span></a>
+  <a class="brand" href="#home"><span class="brand-mark">HV</span><span>HERITAGE<br><b>VAULT</b></span></a>
   <nav class="main-nav" id="mainNav"><a href="#collection">Collection</a><a href="#timeline">Timeline</a><a href="#field-notes">Field notes</a><a href="#my-museum">My museum</a></nav>
   <button class="bag-trigger" id="openBag">COLLECTION BAG <span id="cartCount">0</span></button>
   <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
@@ -21,11 +21,11 @@
 <main id="home">
   <section class="opening">
     <div class="opening-copy">
-      <div class="overline"><span class="live-dot"></span> AN INDEPENDENT CABINET OF CURIOSITIES <span>— EST. 2026</span></div>
-      <h1>Every object<br>holds a <em>world.</em></h1>
-      <p class="opening-lede">A hands-on archive of history-inspired pieces. Follow the clues, move through time, and curate a collection that tells your story.</p>
-      <div class="opening-actions"><a class="button button-light" href="#collection">Explore the archive <span>↘</span></a><button class="text-button" id="randomPick">Surprise me ↗</button></div>
-      <div class="opening-index"><span>01 — 12</span><span>OBJECTS / STORIES / DISCOVERY</span></div>
+      <div class="overline">THE HERITAGE VAULT · OBJECTS WITH A PAST</div>
+      <h1>Objects worth<br><em>keeping.</em></h1>
+      <p class="opening-lede">A small collection of history-inspired objects, old-world design and pieces made to be displayed. Take a closer look and find something to keep.</p>
+      <div class="opening-actions"><a class="button button-light" href="#collection">Browse the collection <span>→</span></a><button class="text-button" id="randomPick">Surprise me ↗</button></div>
+      <div class="opening-index"><span>COLLECTABLES · REPLICAS · DECOR</span><span>THE CURRENT COLLECTION</span></div>
     </div>
     <div class="opening-art">
       <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
@@ -39,28 +39,28 @@
 
   <section class="section-block archive-section" id="collection">
     <div class="section-kicker"><span>01 / THE ARCHIVE</span><span id="archiveCount">12 OBJECTS</span></div>
-    <div class="section-title-row"><div><p class="eyebrow">THE COLLECTION</p><h2>Choose your <em>curiosity.</em></h2></div><p class="section-intro">Browse the cabinet by era, search for a fragment of history, or let chance choose your next discovery.</p></div>
+    <div class="section-title-row"><div><p class="eyebrow">THE COLLECTION</p><h2>The collection</h2></div><p class="section-intro">Browse the objects, narrow the collection by period, or search for something particular.</p></div>
     <div class="archive-controls">
       <label class="search-field"><span>⌕</span><input id="search" type="search" placeholder="Search objects, eras, materials..." autocomplete="off"><button id="clearSearch" aria-label="Clear search">×</button><div id="suggestions" class="suggestions"></div></label>
       <div class="control-right"><button id="favoritesToggle" class="filter-toggle">♡ SAVED <span id="favoriteCount">0</span></button><select id="sortProducts" aria-label="Sort collection"><option value="featured">Curator's order</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name: A to Z</option></select></div>
     </div>
     <div class="era-rail" id="eraFilters"><button class="era-chip active" data-era="all">Everything <span>↗</span></button></div>
-    <div class="results-line"><span id="resultLabel">SHOWING FEATURED OBJECTS</span><span>SELECT AN OBJECT TO OPEN ITS STORY</span></div>
+    <div class="results-line"><span id="resultLabel">SHOWING FEATURED OBJECTS</span><span>SELECT AN OBJECT TO VIEW DETAILS</span></div>
     <div id="loading" class="loading-state">Opening the archive…</div>
     <div class="object-grid" id="productList"></div>
     <button id="showAll" class="load-more">VIEW THE FULL ARCHIVE <span>↓</span></button>
   </section>
 
   <section class="timeline-section" id="timeline">
-    <div class="section-kicker"><span>02 / MOVE THROUGH TIME</span><span>INTERACTIVE TIMELINE</span></div>
-    <div class="timeline-heading"><p class="eyebrow">A DIFFERENT POINT OF VIEW</p><h2>History isn't linear.<br><em>Neither is discovery.</em></h2><p>Choose a period to travel into its corner of the archive.</p></div>
+    <div class="section-kicker"><span>02 / A SHORT HISTORY</span><span>INTERACTIVE TIMELINE</span></div>
+    <div class="timeline-heading"><p class="eyebrow">A DIFFERENT POINT OF VIEW</p><h2>Objects from<br><em>different eras.</em></h2><p>Select a period to see the related pieces in the collection.</p></div>
     <div class="timeline-track" id="timelineTrack"></div>
     <div class="timeline-detail" id="timelineDetail"><span class="timeline-symbol">✳</span><div><small>YOUR SELECTED PERIOD</small><h3>All of history</h3><p>Choose a marker above to reveal objects from that time.</p></div><button id="timelineExplore">Explore period ↗</button></div>
   </section>
 
   <section class="feature-section" id="field-notes">
-    <div class="section-kicker"><span>03 / FIELD NOTES</span><span>PLAY · LEARN · DISCOVER</span></div>
-    <div class="section-title-row"><div><p class="eyebrow">BEYOND THE DISPLAY CASE</p><h2>Get your hands <em>curious.</em></h2></div><p class="section-intro">A few small challenges for the observant visitor. Every answer unlocks another detail.</p></div>
+    <div class="section-kicker"><span>03 / FIELD NOTES</span><span>A LITTLE INTERACTIVE HISTORY</span></div>
+    <div class="section-title-row"><div><p class="eyebrow">BEYOND THE DISPLAY CASE</p><h2>Explore a little further.</h2></div><p class="section-intro">Try the object quiz, test what you know, or reveal the visit’s mystery object.</p></div>
     <div class="interactive-grid">
       <article class="detective-feature">
         <div class="feature-topline"><span>FIELD TEST Nº 001</span><span>01 / GUESS</span></div><div class="feature-icon">⌕</div><p class="eyebrow">THE OBJECT DETECTIVE</p><h3>Can you identify<br>the mystery object?</h3><p class="feature-description" id="detectiveClue">Study the clue. Trust your curiosity.</p><div class="answer-list" id="detectiveOptions"></div><p class="feedback" id="detectiveFeedback" aria-live="polite"></p><button class="feature-link" id="newMystery">Another mystery ↗</button>
@@ -75,14 +75,14 @@
   </section>
 
   <section class="museum-section" id="my-museum">
-    <div class="museum-copy"><div class="section-kicker"><span>04 / YOUR PERSONAL ARCHIVE</span><span>LOCAL COLLECTION</span></div><p class="eyebrow">THE CURATOR IS YOU</p><h2>Make a museum<br>of <em>your own.</em></h2><p>Collect objects from across the archive. Give your exhibition a name and make a collection that is entirely yours.</p><label class="museum-name"><span>EXHIBITION TITLE</span><input id="museumName" maxlength="40" placeholder="Untitled collection"></label><div class="museum-progress"><span id="museumCount">0 OBJECTS COLLECTED</span><div><i id="museumProgress"></i></div></div></div>
+    <div class="museum-copy"><div class="section-kicker"><span>04 / YOUR PERSONAL ARCHIVE</span><span>LOCAL COLLECTION</span></div><p class="eyebrow">YOUR OWN DISPLAY</p><h2>Build a collection<br><em>of your own.</em></h2><p>Save the pieces you like and arrange them in your own personal display.</p><label class="museum-name"><span>EXHIBITION TITLE</span><input id="museumName" maxlength="40" placeholder="Untitled collection"></label><div class="museum-progress"><span id="museumCount">0 OBJECTS COLLECTED</span><div><i id="museumProgress"></i></div></div></div>
     <div class="museum-display"><div class="museum-display-head"><span>YOUR DISPLAY CASE</span><span>✳</span></div><div id="museumItems" class="museum-items"><div class="museum-empty"><span>＋</span><p>Your display is waiting.</p><small>Add objects from the archive to begin.</small></div></div></div>
   </section>
 
-  <section class="bag-section" id="collectionBag"><div><p class="eyebrow">A LITTLE SOMETHING TO TAKE AWAY</p><h2>Your collection <em>bag.</em></h2><p>History-inspired decorative replicas and keepsakes, gathered in one place.</p></div><div class="bag-summary"><div id="cartItems"><p class="bag-empty">Your bag is empty.</p></div><div class="bag-total"><span>ESTIMATED TOTAL</span><strong id="total">Rs. 0</strong></div><button class="clear-bag" id="clearCart">CLEAR BAG ↗</button></div></section>
+  <section class="bag-section" id="collectionBag"><div><p class="eyebrow">YOUR SELECTED OBJECTS</p><h2>Your bag.</h2><p>A simple list of the objects you have selected.</p></div><div class="bag-summary"><div id="cartItems"><p class="bag-empty">Your bag is empty.</p></div><div class="bag-total"><span>ESTIMATED TOTAL</span><strong id="total">Rs. 0</strong></div><button class="clear-bag" id="clearCart">CLEAR BAG ↗</button></div></section>
 </main>
 
-<footer><a class="brand footer-brand" href="#home"><span class="brand-mark">H<span>V</span></span><span>HERITAGE<br><b>VAULT</b></span></a><p>A cabinet of curiosities for the endlessly curious.</p><small>All items are history-inspired decorative replicas and collectibles, not authenticated historical artefacts.</small><a href="#home">BACK TO THE TOP ↑</a></footer>
+<footer><a class="brand footer-brand" href="#home"><span class="brand-mark">HV</span><span>HERITAGE<br><b>VAULT</b></span></a><p>A considered collection of history-inspired objects.</p><small>All items are history-inspired decorative replicas and collectibles, not authenticated historical artefacts.</small><a href="#home">BACK TO THE TOP ↑</a></footer>
 
 <div class="story-overlay" id="artifactModal" aria-hidden="true"><div class="story-dialog"><button class="story-close" id="closeModal" aria-label="Close story">×</button><div class="story-photo"><img id="modalImage" src="" alt=""></div><div class="story-content"><p class="eyebrow" id="modalEra"></p><h2 id="modalTitle"></h2><p id="modalDescription"></p><div class="story-bottom"><strong id="modalPrice"></strong><button id="modalAdd">ADD TO COLLECTION +</button></div></div></div></div>
 <div class="toast" id="toast" role="status"></div>
