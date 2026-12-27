@@ -8,7 +8,6 @@ let cart = JSON.parse(localStorage.getItem("heritageCart")) || [];
 
 const search = document.getElementById("search");
 const suggestions = document.getElementById("suggestions");
-const note = document.getElementById("curatorNote");
 
 // AJAX: load product information from the separate JSON file.
 let xhr = new XMLHttpRequest();
@@ -21,11 +20,9 @@ xhr.onload = function () {
 
         displayProducts(products.slice(0, 8));
         displayCart();
-        updateStorageStatus();
 
-        // Restore this tab's previous search and curator note.
+        // Restore this tab's previous search.
         search.value = sessionStorage.getItem("heritageSearch") || "";
-        note.value = sessionStorage.getItem("curatorNote") || "";
 
         if (search.value) {
             filterProducts(search.value);
@@ -175,7 +172,6 @@ function addToCart(id) {
 
     localStorage.setItem("heritageCart", JSON.stringify(cart));
     displayCart();
-    updateStorageStatus();
     showToast(product.name + " added to your bag!");
 }
 
@@ -213,21 +209,6 @@ function clearCart() {
     updateStorageStatus();
     showToast("Your collection bag has been cleared.");
 }
-
-function updateStorageStatus() {
-    let count = cart.reduce((sum, item) => sum + item.quantity, 0);
-    document.getElementById("localStatus").innerText =
-        count + " item(s) saved in this browser.";
-}
-
-
-// SESSION STORAGE: save the curator note only for this tab session.
-note.addEventListener("input", function () {
-    sessionStorage.setItem("curatorNote", note.value);
-    document.getElementById("sessionStatus").innerText =
-        note.value ? "✓ Your note is saved for this tab session." : "Your note is empty.";
-});
-
 
 // Small jQuery toast notification.
 function showToast(message) {
