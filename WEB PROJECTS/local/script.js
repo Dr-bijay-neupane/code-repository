@@ -25,6 +25,9 @@ xhr.onload = function () {
         updateFavoriteCount();
         search.value = sessionStorage.getItem("heritageSearch") || "";
         renderCollection(search.value);
+        startDetective();
+        prepareMystery();
+        displayMuseum();
     } else {
         document.getElementById("loading").innerText = "The archive could not be loaded. Please refresh.";
     }
@@ -83,6 +86,7 @@ function displayProducts(items) {
                     <button onclick="addToCart(${product.id})">Add to bag +</button>
                 </div>
                 <button class="quick-view" onclick="openArtifact(${product.id})">Discover its story ↗</button>
+                <button class="add-museum" onclick="addToMuseum(${product.id})">＋ Add to museum</button>
             </article>
         `;
     });
@@ -275,3 +279,114 @@ function clearCart() {
 function showToast(message) {
     $("#toast").stop(true, true).text(message).fadeIn(180).delay(1400).fadeOut(250);
 }
+
+
+// ---------------- INTERACTIVE MUSEUM FEATURES ----------------
+let museumItems = JSON.parse(localStorage.getItem("heritageMuseum")) || [];
+let detectiveAnswer = null;
+let mysteryProduct = null;
+
+function startDetective() {
+    if (!products.length) return;
+    detectiveAnswer = products[Math.floor(Math.random() * products.length)];
+    let choices = [detectiveAnswer];
+    while (choices.length < Math.min(4, products.length)) {
+        let candidate = products[Math.floor(Math.random() * products.length)];
+        if (!choices.some(item => item.id === candidate.id)) choices.push(candidate);
+    }
+    choices.sort(() => Math.random() - 0.5);
+    document.getElementById("detectiveClue").innerText =
+        "Clue: This collectible belongs to " + detectiveAnswer.era +
+        " and is part of the " + detectiveAnswer.category + " collection. Which item am I?";
+    let options = document.getElementById("detectiveOptions");
+    options.innerHTML = "";
+    choices.forEach(item => {
+        let button = document.createElement("button");
+        button.className = "detective-option";
+        button.textContent = item.name;
+        button.addEventListener("click", function() {
+            options.querySelectorAll("button").forEach(choice => choice.disabled = true);
+            let feedback = document.getElementById("detectiveFeedback");
+            if (item.id === detectiveAnswer.id) {
+                feedback.textContent = "Correct! You solved the mystery: " + item.name + ".";
+            } else {
+                feedback.textContent = "Good try! The answer was " + detectiveAnswer.name + ".";
+            }
+            $("#detectiveFeedback").hide().fadeIn(250);
+        });
+        options.appendChild(button);
+    });
+    document.getElementById("detectiveFeedback").textContent = "";
+}
+document.getElementById("newMystery").addEventListener("click", startDetective);
+
+// Session Storage keeps the same surprise while this tab session is active.
+function prepareMystery() {
+    let savedId = sessionStorage.getItem("heritageMysteryId");
+    mysteryProduct = products.find(item => item.id === Number(savedId));
+    if (!mysteryProduct) {
+        mysteryProduct = products[Math.floor(Math.random() * products.length)];
+        sessionStorage.setItem("heritageMysteryId", mysteryProduct.id);
+        sessionStorage.removeItem("heritageMysteryRevealed");
+    }
+    if (sessionStorage.getItem("heritageMysteryRevealed") === "yes") {
+        showMysteryProduct();
+    }
+}
+function showMysteryProduct() {
+    if (!mysteryProduct) return;
+    document.getElementById("mysteryContent").innerHTML =
+        '<img src="' + mysteryProduct.image + '" alt="' + mysteryProduct.name + '">' +
+        '<strong>' + mysteryProduct.name + '</strong>' +
+        '<span>' + mysteryProduct.era + ' · Rs. ' + mysteryProduct.price.toLocaleString() + '</span>';
+    document.getElementById("revealMystery").textContent = "Discovery revealed";
+}
+document.getElementById("revealMystery").addEventListener("click", function() {
+    sessionStorage.setItem("heritageMysteryRevealed", "yes");
+    showMysteryProduct();
+    $("#mysteryContent").hide().fadeIn(350);
+});
+
+// Personal Museum uses Local Storage and is separate from saved favourites.
+function addToMuseum(id) {
+    if (museumItems.includes(id)) {
+        showToast("This piece is already in your museum.");
+        return;
+    }
+    museumItems.push(id);
+    localStorage.setItem("heritageMuseum", JSON.stringify(museumItems));
+    displayMuseum();
+    showToast("Added to your personal museum!");
+}
+function removeFromMuseum(id) {
+    museumItems = museumItems.filter(item => item !== id);
+    localStorage.setItem("heritageMuseum", JSON.stringify(museumItems));
+    displayMuseum();
+}
+function displayMuseum() {
+    let container = document.getElementById("museumItems");
+    let title = document.getElementById("museumName").value.trim();
+    document.getElementById("museumCount").textContent = museumItems.length + (museumItems.length === 1 ? " exhibit" : " exhibits");
+    container.innerHTML = "";
+    if (!museumItems.length) {
+        container.innerHTML = '<p class="empty-cart">Your museum is empty. Add an artifact using “Add to museum”.</p>';
+        return;
+    }
+    museumItems.forEach(id => {
+        let item = products.find(product => product.id === id);
+        if (!item) return;
+        let card = document.createElement("article");
+        card.className = "museum-item";
+        card.innerHTML = '<img src="' + item.image + '" alt="' + item.name + '">' +
+            '<strong>' + item.name + '</strong><span>' + item.era + '</span>' +
+            '<button class="museum-remove" type="button">Remove exhibit ×</button>';
+        card.querySelector("button").addEventListener("click", () => removeFromMuseum(id));
+        container.appendChild(card);
+    });
+}
+document.getElementById("museumName").value = localStorage.getItem("heritageMuseumName") || "";
+document.getElementById("museumName").addEventListener("input", function() {
+    localStorage.setItem("heritageMuseumName", this.value);
+});
+
+// Start the features once the AJAX archive has loaded.
