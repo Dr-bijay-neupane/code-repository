@@ -30,6 +30,8 @@ xhr.onload = function () {
         displayMuseum();
         displayCompare();
         nextQuizQuestion();
+        buildSpotlightDots();
+        showSpotlight(0, false);
     } else {
         document.getElementById("loading").innerText = "The archive could not be loaded. Please refresh.";
     }
@@ -480,3 +482,90 @@ window.addEventListener("scroll", function(){
 topButton.addEventListener("click", function(){
     $("html, body").stop().animate({scrollTop: 0}, 450);
 });
+
+
+// ---------------- IMMERSIVE CURATOR EXPERIENCE ----------------
+let spotlightIndex = 0;
+let tourTimer = null;
+let tourPlaying = false;
+
+function showSpotlight(index, animate = true) {
+    if (!products.length) return;
+    spotlightIndex = (index + products.length) % products.length;
+    const item = products[spotlightIndex];
+    const image = document.getElementById("spotlightImage");
+    if (animate) $("#spotlightImage").stop(true, true).fadeTo(120, 0.2, function() {
+        image.src = item.image;
+        image.alt = item.name;
+        $(this).fadeTo(260, 1);
+    });
+    else { image.src = item.image; image.alt = item.name; }
+    document.getElementById("spotlightNumber").textContent =
+        String(spotlightIndex + 1).padStart(2, "0") + " / " + String(products.length).padStart(2, "0");
+    document.getElementById("spotlightEra").textContent = item.era.toUpperCase() + " · CURATOR'S PICK";
+    document.getElementById("spotlightTitle").textContent = item.name;
+    document.getElementById("spotlightDescription").textContent = item.description;
+    document.getElementById("spotlightCategory").textContent = item.category.toUpperCase();
+    document.getElementById("spotlightPrice").textContent = "Rs. " + item.price.toLocaleString();
+    document.getElementById("spotlightStory").onclick = () => openArtifact(item.id);
+    document.getElementById("spotlightMuseum").onclick = () => addToMuseum(item.id);
+    document.querySelectorAll(".spotlight-dot").forEach((dot, i) => dot.classList.toggle("active", i === spotlightIndex));
+    document.getElementById("tourProgress").style.width = ((spotlightIndex + 1) / products.length * 100) + "%";
+}
+function buildSpotlightDots() {
+    const dots = document.getElementById("spotlightDots");
+    dots.innerHTML = "";
+    products.forEach((item, index) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "spotlight-dot";
+        dot.setAttribute("aria-label", "Show " + item.name);
+        dot.addEventListener("click", () => {
+            stopGuidedTour();
+            showSpotlight(index);
+        });
+        dots.appendChild(dot);
+    });
+}
+document.getElementById("spotlightPrev").addEventListener("click", () => { stopGuidedTour(); showSpotlight(spotlightIndex - 1); });
+document.getElementById("spotlightNext").addEventListener("click", () => { stopGuidedTour(); showSpotlight(spotlightIndex + 1); });
+document.getElementById("spotlightRandom").addEventListener("click", () => {
+    stopGuidedTour();
+    let next = Math.floor(Math.random() * products.length);
+    if (products.length > 1 && next === spotlightIndex) next = (next + 1) % products.length;
+    showSpotlight(next);
+    showToast("A new artifact has entered the spotlight.");
+});
+function startGuidedTour() {
+    if (!products.length || tourPlaying) return;
+    tourPlaying = true;
+    document.getElementById("vaultExperience").classList.add("playing");
+    document.getElementById("tourStart").textContent = "↻ Restart tour";
+    document.getElementById("tourStop").disabled = false;
+    document.getElementById("tourStatus").textContent = "Now presenting: " + products[spotlightIndex].name;
+    tourTimer = setInterval(() => {
+        if (spotlightIndex === products.length - 1) {
+            stopGuidedTour();
+            document.getElementById("tourStatus").textContent = "Tour complete — you explored every exhibit.";
+            showToast("Guided tour complete. Excellent exploring!");
+            return;
+        }
+        showSpotlight(spotlightIndex + 1);
+        document.getElementById("tourStatus").textContent = "Now presenting: " + products[spotlightIndex].name;
+    }, 3500);
+}
+function stopGuidedTour() {
+    if (tourTimer) clearInterval(tourTimer);
+    tourTimer = null;
+    tourPlaying = false;
+    document.getElementById("vaultExperience").classList.remove("playing");
+    document.getElementById("tourStart").textContent = "▶ Start tour";
+    document.getElementById("tourStop").disabled = true;
+    if (products.length) document.getElementById("tourStatus").textContent = "Tour paused · " + (spotlightIndex + 1) + " of " + products.length + " exhibits";
+}
+document.getElementById("tourStart").addEventListener("click", function() {
+    if (tourPlaying) stopGuidedTour();
+    if (spotlightIndex === products.length - 1) showSpotlight(0);
+    startGuidedTour();
+});
+document.getElementById("tourStop").addEventListener("click", stopGuidedTour);
