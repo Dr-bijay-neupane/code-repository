@@ -53,6 +53,28 @@
             <span class="ajax-label"><i></i> Archive fetched with AJAX</span>
         </section>
 
+        <section class="discovery-tools">
+            <div class="tool-heading">
+                <div>
+                    <p class="eyebrow">EXPLORE THE TIMELINE</p>
+                    <h2>Choose your era</h2>
+                </div>
+                <button id="favoritesToggle" class="outline-button" type="button">♡ Saved pieces <span id="favoriteCount">0</span></button>
+            </div>
+            <div id="eraFilters" class="era-filters">
+                <button class="era-filter active" data-era="all">All eras</button>
+            </div>
+            <div class="sort-row">
+                <label for="sortProducts">Arrange collection</label>
+                <select id="sortProducts">
+                    <option value="featured">Featured order</option>
+                    <option value="low">Price: low to high</option>
+                    <option value="high">Price: high to low</option>
+                    <option value="name">Name: A to Z</option>
+                </select>
+            </div>
+        </section>
+
         <p id="loading">Opening the archive...</p>
         <section class="products" id="productList"></section>
 
@@ -76,6 +98,20 @@
         <p>Discover history-inspired pieces, curiosities and keepsakes.</p>
         <small>Items shown are history-inspired decorative replicas and collectibles, not authenticated historical artefacts.</small>
     </footer>
+
+    <div id="artifactModal" class="artifact-modal" aria-hidden="true">
+        <div class="modal-card">
+            <button id="closeModal" class="modal-close" aria-label="Close">×</button>
+            <img id="modalImage" src="" alt="">
+            <div class="modal-copy">
+                <p id="modalEra" class="eyebrow"></p>
+                <h2 id="modalTitle"></h2>
+                <p id="modalDescription"></p>
+                <strong id="modalPrice"></strong>
+                <button id="modalAdd" type="button">Add to collection bag</button>
+            </div>
+        </div>
+    </div>
 
     <div id="toast" class="toast" role="status"></div>
 
