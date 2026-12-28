@@ -1,5 +1,5 @@
 let items = [];
-const log = []; // AJAX requests, shown in the data panel
+const log = []; // Internal request diagnostics
 
 // ---------- Storage helpers ----------
 const read = (store, key, fallback) => {
@@ -109,11 +109,6 @@ function openItem(id) {
 function openList(title, ids) {
   show(`<h2>${title}</h2>` + (ids.length ? items.filter(i => ids.includes(i.id)).map(card).join('') : '<p>Nothing saved yet. Add an artifact from the collection.</p>'));
 }
-function ledger() {
-  const dump = s => Object.keys(s).map(k => k + ' = ' + s.getItem(k)).join('\n') || '(empty)';
-  show(`<h2>How data is stored</h2><h3>Local storage (stays after closing)</h3><pre>${dump(localStorage)}</pre>
-    <h3>Session storage (cleared with the tab)</h3><pre>${dump(sessionStorage)}</pre><h3>AJAX requests</h3><pre>${log.join('\n')}</pre>`);
-}
 
 // ---------- Events (jQuery) ----------
 $(document).on('click', '[data-view]', function () { openItem(Number($(this).data('view'))); });
@@ -130,7 +125,7 @@ $(document).on('click', '[data-fav], [data-bag]', function () {
 });
 $('[data-open]').on('click', function () {
   const w = $(this).data('open');
-  if (w === 'ledger') ledger(); else openList(w === 'saved' ? 'My museum' : 'Collection bag', w === 'saved' ? favs : bag);
+  openList(w === 'saved' ? 'My museum' : 'Collection bag', w === 'saved' ? favs : bag);
 });
 $('#close').on('click', () => $('#modal')[0].close());
 $('#modal').on('click', function (event) {
@@ -152,30 +147,70 @@ $(window).on('scroll', () => {
     $('#featured img').css('object-position', '50% ' + Math.max(35, 50 - scrollY / 35) + '%');
 });
 
-// ---------- Quiz (progress kept in session storage) ----------
-const questions = [
-  ['Which object helped decode hieroglyphs?', ['Magna Carta', 'Rosetta Stone', 'Fra Mauro map'], 1],
-  ['Which map first used the name America?', ['Waldseemüller map', 'Fra Mauro map', 'Diamond Sutra'], 0],
-  ['What was found in a shipwreck?', ['Venus de Milo', 'Lyres of Ur', 'Antikythera mechanism'], 2],
-  ['Which camera sold for one dollar?', ['Leica I', 'Kodak Brownie', 'Astrolabe'], 1]
+// ---------- Quiz (fresh randomized round each time) ----------
+const questionBank = [
+  ['Which object helped scholars understand Egyptian hieroglyphs?', ['Rosetta Stone', 'Magna Carta', 'Fra Mauro map', 'Book of Kells'], 0],
+  ['Which map is famous for introducing the name America?', ['Fra Mauro map', 'Waldseemüller map', 'Ptolemy map', 'Hereford map'], 1],
+  ['Which ancient device used gears to model astronomical movements?', ['Astrolabe', 'Abacus', 'Antikythera mechanism', 'Sundial'], 2],
+  ['Which printed work is dated to 868 CE?', ['Book of Kells', 'Diamond Sutra', 'Magna Carta', 'Codex Sinaiticus'], 1],
+  ['Where was the Lion Capital of Ashoka originally raised?', ['Sarnath', 'Rome', 'Dunhuang', 'Cremona'], 0],
+  ['Which object was made by Antonio Stradivari?', ['Lyres of Ur', 'Leica I', 'Messiah Stradivarius', 'Kodak Brownie'], 2],
+  ['What was the main material of the famous Rosetta Stone?', ['Papyrus', 'Granite-like stone', 'Vellum', 'Bronze'], 1],
+  ['Which camera helped make photography more accessible around 1900?', ['Leica I', 'Kodak Brownie', 'Polaroid SX-70', 'Daguerreotype'], 1],
+  ['What was the Roman denarius primarily known as?', ['A silver coin', 'A world map', 'A musical instrument', 'A writing tool'], 0],
+  ['Which ancient objects are among the oldest known stringed instruments?', ['Lyres of Ur', 'Pocket watches', 'Astrolabes', 'Croeseid coins'], 0],
+  ['What was the Magna Carta associated with?', ['Limiting royal power', 'Naming America', 'Printing the first dated book', 'Measuring latitude'], 0],
+  ['What could an astrolabe help an astronomer determine?', ['Latitude', 'The age of a coin', 'The weight of a book', 'The depth of a shipwreck'], 0]
 ];
+const QUESTIONS_PER_ROUND = 4;
+function shuffled(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+function newQuizRound(previous = []) {
+  let round = shuffled(questionBank.map((_, i) => i)).slice(0, QUESTIONS_PER_ROUND);
+  if (round.every(i => previous.includes(i)) && round.length) {
+    const replacement = shuffled(questionBank.map((_, i) => i).filter(i => !round.includes(i)))[0];
+    round[round.length - 1] = replacement;
+    round = shuffled(round);
+  }
+  return { n: 0, score: 0, picks: [], round };
+}
 function quiz(message = '') {
-  const s = read(sessionStorage, 'quiz', { n: 0, score: 0 });
-  const q = questions[s.n];
-  $('#quizBox').html(`<p role="status">${message}</p>` + (q
+  let state = read(sessionStorage, 'quiz', null);
+  if (!state || !Array.isArray(state.round) || state.round.length !== QUESTIONS_PER_ROUND) {
+    state = newQuizRound(read(sessionStorage, 'lastQuizRound', []));
+    write(sessionStorage, 'quiz', state);
+  }
+  const roundQuestions = state.round.map(index => questionBank[index]);
+  const q = roundQuestions[state.n];
+  $('#quizBox').html(`<p role="status">${message}</p><p>ROUND ${state.n < QUESTIONS_PER_ROUND ? state.n + 1 : QUESTIONS_PER_ROUND} OF ${QUESTIONS_PER_ROUND} · SCORE ${state.score}</p>` + (q
     ? `<h3>${q[0]}</h3>` + q[1].map((a, k) => `<button data-answer="${k}">${a}</button>`).join('')
-    : `<h3>You scored ${s.score} out of ${questions.length}</h3>` + questions.map(([text, options, correct], n) => {
-      const pick = (s.picks || [])[n];
+    : `<h3>You scored ${state.score} out of ${QUESTIONS_PER_ROUND}</h3>` + roundQuestions.map(([text, options, correct], n) => {
+      const pick = (state.picks || [])[n];
       return `<div class="review"><strong>${text}</strong><br>Your answer: ${options[pick] ?? 'not recorded'} (${pick === correct ? 'right' : 'wrong'})<br>Correct answer: ${options[correct]}</div>`;
-    }).join('') + '<button id="again">Play again</button>'));
+    }).join('') + '<button id="again">Play a new round</button>'));
 }
 $('#quizBox').on('click', '[data-answer]', function () {
-  const s = read(sessionStorage, 'quiz', { n: 0, score: 0 });
-  const q = questions[s.n], right = $(this).data('answer') === q[2];
-  write(sessionStorage, 'quiz', { n: s.n + 1, score: s.score + right, picks: [...(s.picks || []), $(this).data('answer')] });
+  const state = read(sessionStorage, 'quiz', null);
+  if (!state || state.n >= QUESTIONS_PER_ROUND) return;
+  const q = questionBank[state.round[state.n]];
+  const picked = Number($(this).data('answer'));
+  const right = picked === q[2];
+  const next = { ...state, n: state.n + 1, score: state.score + Number(right), picks: [...(state.picks || []), picked] };
+  write(sessionStorage, 'quiz', next);
   quiz(right ? 'Correct.' : 'Not quite. The answer was ' + q[1][q[2]] + '.');
 });
-$('#quizBox').on('click', '#again', () => { sessionStorage.removeItem('quiz'); quiz(); });
+$('#quizBox').on('click', '#again', () => {
+  const previous = read(sessionStorage, 'quiz', {});
+  write(sessionStorage, 'lastQuizRound', previous.round || []);
+  write(sessionStorage, 'quiz', newQuizRound(previous.round || []));
+  quiz();
+});
 
 // ---------- Timeline: every artifact in date order ----------
 function timeline(era) {
