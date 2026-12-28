@@ -20,6 +20,11 @@ def DDA(x1, y1, x2, y2):
     else:
         steps = abs(dy)
 
+    if steps == 0:
+        if 0 <= round(x1) < w and 0 <= round(y1) < h:
+            screen.set_at((round(x1), round(y1)), BLACK)
+        return
+
     xinc = dx / steps
     yinc = dy / steps
 
