@@ -1,11 +1,14 @@
+// MAIN DATA: this array receives all artifact records after product.json loads.
 let items = [];
 const log = []; // Internal request diagnostics
 
 // ---------- Storage helpers ----------
+// Read saved JSON safely. If a key is missing or invalid, use its fallback value.
 const read = (store, key, fallback) => {
   try { return JSON.parse(store.getItem(key)) ?? fallback; }
   catch { return fallback; }
 };
+// Convert a JavaScript value to JSON before saving it in browser storage.
 const write = (store, key, value) => {
   try { store.setItem(key, JSON.stringify(value)); return true; }
   catch { log.push('Storage unavailable: ' + key); return false; }
@@ -16,6 +19,7 @@ if (!Array.isArray(favs)) favs = [];
 if (!Array.isArray(bag)) bag = [];
 
 // ---------- AJAX 1: load our JSON file ----------
+// AJAX: request artifact data without reloading the webpage.
 $.getJSON('product.json')
   .done(data => { items = data; log.push('GET product.json: ' + data.length + ' artifacts'); start(); })
   .fail(() => {
@@ -25,7 +29,9 @@ $.getJSON('product.json')
   });
 
 // ---------- AJAX 2: fetch each real photograph from Wikipedia ----------
+// Cache photo requests so the same artifact photo is not downloaded repeatedly.
 const photos = {};
+// Try Wikipedia's summary API first; use Wikimedia Commons if no thumbnail is available.
 function loadPhoto(item) {
   if (!photos[item.id]) {
     const url = 'https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(item.wiki);
@@ -36,6 +42,7 @@ function loadPhoto(item) {
   return photos[item.id];
 }
 // Backup: search Wikimedia Commons when an article has no photograph
+// Fallback AJAX request: search Wikimedia Commons for an artifact image.
 function searchPhoto(item) {
   return $.getJSON('https://commons.wikimedia.org/w/api.php', {
     action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: 6, gsrlimit: 1,
@@ -47,7 +54,9 @@ function searchPhoto(item) {
     return pages[0]?.imageinfo?.[0]?.thumburl || '';
   });
 }
+// Return the HTML for an image. data-id lets fill() match it to its artifact.
 function img(item) { return `<img class="photo" data-id="${item.id}" alt="${$('<div>').text(item.name).html()}" loading="lazy">`; }
+// Find images that do not have a src yet, fetch their photos, then display them.
 function fill() {
   $('img[data-id]:not([src])').each(function () {
     const el = $(this), item = items.find(i => i.id === el.data('id'));
@@ -60,6 +69,7 @@ function fill() {
   });
 }
 
+// STARTUP: prepare filters, restore session settings, build featured content, and render sections.
 function start() {
   [...new Set(items.map(i => i.category))].forEach(c => $('#category').append(`<option>${c}</option>`));
   // Session storage: filters survive a refresh, but not closing the tab
@@ -75,30 +85,38 @@ function start() {
 }
 
 // ---------- Search, filters and sorting work together ----------
+// COLLECTION RENDERING: apply search + filters + sorting, then rebuild the gallery.
 function render() {
   const f = { search: $('#search').val(), category: $('#category').val(), era: $('#era').val(), sort: $('#sort').val() };
   write(sessionStorage, 'filters', f);
   const q = f.search.toLowerCase();
+  // Keep only artifacts that match the search text, category, and historical era.
   const list = items.filter(i =>
     (i.name + i.origin + i.story).toLowerCase().includes(q) &&
     (!f.category || i.category === f.category) && (!f.era || i.era === f.era));
+  // Sort the filtered artifacts according to the selected option.
   list.sort((a, b) => f.sort === 'name' ? a.name.localeCompare(b.name) : f.sort === 'significance' ? b.significance - a.significance : f.sort === 'year' ? a.year - b.year : a.id - b.id);
   $('#status').text(list.length ? list.length + ' artifacts on display' : 'Nothing matches. Try another word or choose all periods.');
   $('#gallery').html(list.map(card).join(''));
   fill();
 }
+// Create the Favourite and Add to bag buttons for one artifact.
 function buttons(i) {
   return `<div class="actions">
     <button data-fav="${i.id}" aria-pressed="${favs.includes(i.id)}">${favs.includes(i.id) ? 'Favourited' : 'Favourite'}</button>
     <button data-bag="${i.id}" aria-pressed="${bag.includes(i.id)}">${bag.includes(i.id) ? 'In bag' : 'Add to bag'}</button></div>`;
 }
+// Build one collection card by combining its details, image, and action buttons.
 function card(i) {
   return `<article class="piece"><button data-view="${i.id}">${img(i)}<h3>${i.name}</h3><p>${i.period}, ${i.origin}</p></button>${buttons(i)}</article>`;
 }
+// Update the small number indicators beside the saved-items and bag controls.
 function counts() { $('#favCount').text(favs.length); $('#bagCount').text(bag.length); }
 
 // ---------- Modal ----------
+// Put supplied HTML inside the dialog and open it if it is currently closed.
 function show(html) { $('#modalBody').html(html); const m = $('#modal')[0]; if (!m.open) m.showModal(); fill(); }
+// Open one artifact's full story and record that it was viewed in this tab session.
 function openItem(id) {
   const i = items.find(x => x.id === id);
   const seen = read(sessionStorage, 'viewed', []);
@@ -106,12 +124,15 @@ function openItem(id) {
   show(`${img(i)}<h2>${i.name}</h2><p>${i.category}. ${i.period}. ${i.origin}.</p>
     <p>Historical significance: ${i.significance} out of 5 (curator's estimate)</p><p><strong>${i.description}</strong></p><p>${i.story}</p>${buttons(i)}`);
 }
+// Show all artifacts whose IDs are in the selected saved list.
 function openList(title, ids) {
   show(`<h2>${title}</h2>` + (ids.length ? items.filter(i => ids.includes(i.id)).map(card).join('') : '<p>Nothing saved yet. Add an artifact from the collection.</p>'));
 }
 
 // ---------- Events (jQuery) ----------
+// EVENT DELEGATION: these handlers also work for buttons created later by render().
 $(document).on('click', '[data-view]', function () { openItem(Number($(this).data('view'))); });
+// Toggle an artifact in favourites or the bag, save the updated list, and refresh its buttons.
 $(document).on('click', '[data-fav], [data-bag]', function () {
   const isFav = this.hasAttribute('data-fav');
   const id = +(this.dataset.fav || this.dataset.bag);
@@ -123,6 +144,7 @@ $(document).on('click', '[data-fav], [data-bag]', function () {
   $(isFav ? `[data-fav="${id}"]` : `[data-bag="${id}"]`).attr('aria-pressed', on).text(isFav ? (on ? 'Favourited' : 'Favourite') : (on ? 'In bag' : 'Add to bag'));
   counts();
 });
+// Open the user's saved artifacts or bag in the dialog.
 $('[data-open]').on('click', function () {
   const w = $(this).data('open');
   openList(w === 'saved' ? 'My museum' : 'Collection bag', w === 'saved' ? favs : bag);
@@ -135,6 +157,7 @@ $('#search').on('input', render);
 $('#category, #era, #sort').on('change', render);
 $('#menu').on('click', function () { $(this).attr('aria-expanded', $('nav').toggleClass('open').hasClass('open')); });
 $('nav').on('click', 'a, button', () => $('nav').removeClass('open'));
+// Pick a random artifact and reveal it in the mystery-discovery area.
 $('#reveal').on('click', () => {
   if (!items.length) return;
   const i = items[Math.floor(Math.random() * items.length)];
@@ -148,6 +171,7 @@ $(window).on('scroll', () => {
 });
 
 // ---------- Quiz (fresh randomized round each time) ----------
+// QUIZ DATA: each question stores [question text, answer choices, correct answer index].
 const questionBank = [
   ['Which object helped scholars understand Egyptian hieroglyphs?', ['Rosetta Stone', 'Magna Carta', 'Fra Mauro map', 'Book of Kells'], 0],
   ['Which map is famous for introducing the name America?', ['Fra Mauro map', 'Waldseemüller map', 'Ptolemy map', 'Hereford map'], 1],
@@ -163,6 +187,7 @@ const questionBank = [
   ['What could an astrolabe help an astronomer determine?', ['Latitude', 'The age of a coin', 'The weight of a book', 'The depth of a shipwreck'], 0]
 ];
 const QUESTIONS_PER_ROUND = 4;
+// Return a shuffled copy; the original question bank remains unchanged.
 function shuffled(list) {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -171,6 +196,7 @@ function shuffled(list) {
   }
   return copy;
 }
+// Choose four random questions and avoid repeating the exact previous round.
 function newQuizRound(previous = []) {
   let round = shuffled(questionBank.map((_, i) => i)).slice(0, QUESTIONS_PER_ROUND);
   if (round.every(i => previous.includes(i)) && round.length) {
@@ -180,6 +206,7 @@ function newQuizRound(previous = []) {
   }
   return { n: 0, score: 0, picks: [], round };
 }
+// Draw the current quiz question, or show the score and answer review when finished.
 function quiz(message = '') {
   let state = read(sessionStorage, 'quiz', null);
   if (!state || !Array.isArray(state.round) || state.round.length !== QUESTIONS_PER_ROUND) {
@@ -195,6 +222,7 @@ function quiz(message = '') {
       return `<div class="review"><strong>${text}</strong><br>Your answer: ${options[pick] ?? 'not recorded'} (${pick === correct ? 'right' : 'wrong'})<br>Correct answer: ${options[correct]}</div>`;
     }).join('') + '<button id="again">Play a new round</button>'));
 }
+// When an answer is clicked, update score/progress and save the quiz state in sessionStorage.
 $('#quizBox').on('click', '[data-answer]', function () {
   const state = read(sessionStorage, 'quiz', null);
   if (!state || state.n >= QUESTIONS_PER_ROUND) return;
@@ -205,6 +233,7 @@ $('#quizBox').on('click', '[data-answer]', function () {
   write(sessionStorage, 'quiz', next);
   quiz(right ? 'Correct.' : 'Not quite. The answer was ' + q[1][q[2]] + '.');
 });
+// Start a fresh round and remember which question set was used last time.
 $('#quizBox').on('click', '#again', () => {
   const previous = read(sessionStorage, 'quiz', {});
   write(sessionStorage, 'lastQuizRound', previous.round || []);
@@ -213,16 +242,19 @@ $('#quizBox').on('click', '#again', () => {
 });
 
 // ---------- Timeline: every artifact in date order ----------
+// TIMELINE: sort artifacts by year and draw them along the horizontal timeline.
 function timeline(era) {
   const list = items.filter(i => !era || i.era === era).sort((a, b) => a.year - b.year);
   $('#rail').html(list.map(i => `<li><time>${i.year < 0 ? -i.year + ' BCE' : i.year + ' CE'}</time>
     <button data-view="${i.id}">${img(i)}<strong>${i.name}</strong></button></li>`).join('')).scrollLeft(0);
   fill();
 }
+// Era buttons filter the timeline and update which era button is selected.
 $('[data-time]').on('click', function () {
   $('[data-time]').attr('aria-pressed', false); $(this).attr('aria-pressed', true);
   timeline($(this).data('time'));
 });
+// Move the horizontal timeline left or right with a smooth animation.
 $('[data-move]').on('click', function () {
   const rail = $('#rail');
   rail.stop().animate({ scrollLeft: rail.scrollLeft() + $(this).data('move') * rail.width() * 0.8 }, 500);
