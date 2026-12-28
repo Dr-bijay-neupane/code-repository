@@ -1,345 +1,463 @@
 let items = [];
-const log = []; // AJAX requests, shown in the data panel
+const log = [];
+const photos = {};
 
-// ---------- Storage helpers ----------
-const read = (store, key, fallback) =>
-  JSON.parse(store.getItem(key)) ?? fallback;
-const write = (store, key, value) => store.setItem(key, JSON.stringify(value));
-let favs = read(localStorage, "favs", []);
-let bag = read(localStorage, "bag", []);
+// ---------- Safe browser storage ----------
+const read = (store, key, fallback) => {
+  try {
+    const value = JSON.parse(store.getItem(key));
+    return value ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+const write = (store, key, value) => {
+  try {
+    store.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (error) {
+    log.push('Could not save ' + key + ': ' + error.message);
+    return false;
+  }
+};
 
-// ---------- AJAX 1: load our JSON file ----------
-$.getJSON("product.json")
-  .done((data) => {
+let favs = read(localStorage, 'favs', []);
+let bag = read(localStorage, 'bag', []);
+if (!Array.isArray(favs)) favs = [];
+if (!Array.isArray(bag)) bag = [];
+
+// ---------- Async/Await: load collection data ----------
+async function loadItems() {
+  try {
+    const response = await fetch('product.json');
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+
+    if (!Array.isArray(data)) throw new Error('The JSON file must contain an array.');
+
     items = data;
-    log.push("GET product.json: " + data.length + " artifacts");
-    start();
-  })
-  .fail(() => {
-    items = BACKUP;
-    log.push(
-      "product.json was blocked, so the backup in data.js was used. Use Live Server to demonstrate AJAX.",
-    );
-    start();
+    log.push('Loaded ' + items.length + ' artifacts from product.json.');
+  } catch (error) {
+    items = Array.isArray(BACKUP) ? BACKUP : [];
+    log.push('Could not load product.json: ' + error.message);
+    log.push('Loaded the backup collection from data.js instead.');
+  }
+
+  start();
+}
+
+// ---------- Async/Await: load artifact photographs ----------
+async function searchPhoto(item) {
+  const params = new URLSearchParams({
+    action: 'query',
+    format: 'json',
+    origin: '*',
+    generator: 'search',
+    gsrnamespace: '6',
+    gsrlimit: '1',
+    gsrsearch: 'filetype:bitmap ' + item.wiki + (item.category === 'Cameras' ? ' camera' : ''),
+    prop: 'imageinfo',
+    iiprop: 'url',
+    iiurlwidth: '500'
   });
 
-// ---------- AJAX 2: fetch each real photograph from Wikipedia ----------
-const photos = {};
-function loadPhoto(item) {
-  if (!photos[item.id]) {
-    const url =
-      "https://en.wikipedia.org/api/rest_v1/page/summary/" +
-      encodeURIComponent(item.wiki);
-    photos[item.id] = $.getJSON(url).then(
-      (d) => {
-        log.push("GET " + item.wiki);
-        return d.thumbnail
-          ? d.thumbnail.source.replace(/\/\d+px-/, "/500px-")
-          : searchPhoto(item);
-      },
-      () => searchPhoto(item),
-    );
-  }
+  const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params);
+  if (!response.ok) throw new Error('Wikimedia Commons request failed.');
+
+  const data = await response.json();
+  const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
+  return pages[0]?.imageinfo?.[0]?.thumburl || '';
+}
+
+async function loadPhoto(item) {
+  if (photos[item.id]) return photos[item.id];
+
+  photos[item.id] = (async () => {
+    try {
+      const url = 'https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(item.wiki);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Wikipedia request failed.');
+
+      const data = await response.json();
+      log.push('Loaded photograph information for ' + item.name);
+
+      if (data.thumbnail?.source) {
+        return data.thumbnail.source.replace(/\/\d+px-/, '/500px-');
+      }
+    } catch (error) {
+      log.push('Wikipedia image unavailable for ' + item.name);
+    }
+
+    try {
+      const fallback = await searchPhoto(item);
+      if (fallback) log.push('Found a backup photograph for ' + item.name);
+      return fallback;
+    } catch (error) {
+      log.push('No photograph found for ' + item.name);
+      return '';
+    }
+  })();
+
   return photos[item.id];
 }
-// Backup: search Wikimedia Commons when an article has no photograph
-function searchPhoto(item) {
-  return $.getJSON("https://commons.wikimedia.org/w/api.php", {
-    action: "query",
-    format: "json",
-    origin: "*",
-    generator: "search",
-    gsrnamespace: 6,
-    gsrlimit: 1,
-    gsrsearch:
-      "filetype:bitmap " +
-      item.wiki +
-      " camera".repeat(item.category === "Cameras"),
-    prop: "imageinfo",
-    iiprop: "url",
-    iiurlwidth: 500,
-  }).then((d) => {
-    log.push("GET Commons: " + item.name);
-    return Object.values(d.query.pages)[0].imageinfo[0].thumburl;
-  });
-}
+
 function img(item) {
-  return `<img class="photo" data-id="${item.id}" alt="${item.name}">`;
-}
-function fill() {
-  $("img[data-id]:not([src])").each(function () {
-    const el = $(this),
-      item = items.find((i) => i.id === el.data("id"));
-    loadPhoto(item).then(
-      (src) => {
-        el.one("error", () => el.replaceWith("<p>Photograph unavailable.</p>"));
-        el.hide().attr("src", src).fadeIn(700);
-      },
-      () => el.replaceWith("<p>Photograph unavailable.</p>"),
-    );
-  });
+  if (!item) return '<p>Photograph unavailable.</p>';
+  const safeName = $('<div>').text(item.name).html();
+  return '<img class="photo" data-id="' + item.id + '" alt="' + safeName + '" loading="lazy">';
 }
 
+// Load all currently visible photographs concurrently.
+async function fill() {
+  const elements = Array.from(document.querySelectorAll('img[data-id]:not([src])'));
+
+  await Promise.all(elements.map(async element => {
+    const item = items.find(i => i.id === Number(element.dataset.id));
+    if (!item) {
+      element.replaceWith(document.createTextNode('Photograph unavailable.'));
+      return;
+    }
+
+    const source = await loadPhoto(item);
+    if (!element.isConnected) return;
+
+    if (!source) {
+      element.replaceWith(document.createTextNode('Photograph unavailable.'));
+      return;
+    }
+
+    element.addEventListener('error', () => {
+      if (element.isConnected) element.replaceWith(document.createTextNode('Photograph unavailable.'));
+    }, { once: true });
+
+    element.src = source;
+  }));
+}
+
+// ---------- Start the website after data has loaded ----------
 function start() {
-  [...new Set(items.map((i) => i.category))].forEach((c) =>
-    $("#category").append(`<option>${c}</option>`),
-  );
-  // Session storage: filters survive a refresh, but not closing the tab
-  const f = read(sessionStorage, "filters", {});
-  $("#search").val(f.search || "");
-  $("#category").val(f.category || "");
-  $("#era").val(f.era || "");
-  $("#sort").val(f.sort || "id");
-  const feature = items.find((i) => i.name === "Rosetta Stone");
-  $("#featured")
-    .html(
+  $('#category').empty().append('<option value="">All categories</option>');
+  [...new Set(items.map(item => item.category))].forEach(category => {
+    $('#category').append($('<option>').val(category).text(category));
+  });
+
+  const filters = read(sessionStorage, 'filters', {});
+  $('#search').val(filters.search || '');
+  $('#category').val(filters.category || '');
+  $('#era').val(filters.era || '');
+  $('#sort').val(filters.sort || 'id');
+
+  const feature = items.find(item => item.name === 'Rosetta Stone');
+  if (feature) {
+    $('#featured').html(
       img(feature) +
-        `<figcaption>${feature.name}, ${feature.period}</figcaption>`,
-    )
-    .on("click", () => openItem(feature.id));
-  $("#rareList").html(
-    ["Antikythera mechanism", "Lion Capital of Ashoka", "Diamond Sutra"]
-      .map((n) => {
-        const i = items.find((x) => x.name === n);
-        return `<button data-view="${i.id}">${img(i)}<h3>${i.name}</h3><p>${i.description}</p></button>`;
-      })
-      .join(""),
-  );
+      '<figcaption>' + feature.name + ' · ' + feature.period + '</figcaption>' +
+      '<div class="stone-explorer">' +
+        '<p class="explorer-label">THREE SCRIPTS · ONE DECREE</p>' +
+        '<div class="script-tabs">' +
+          '<button type="button" data-script="hieroglyphic" aria-pressed="true">Hieroglyphic</button>' +
+          '<button type="button" data-script="demotic" aria-pressed="false">Demotic</button>' +
+          '<button type="button" data-script="greek" aria-pressed="false">Ancient Greek</button>' +
+        '</div>' +
+        '<p id="scriptNote" aria-live="polite">Formal picture-sign writing used for important religious and royal texts.</p>' +
+        '<button type="button" class="stone-more" data-stone-open>Explore the artifact ↗</button>' +
+      '</div>'
+    );
+  }
+
+  const rareNames = ['Antikythera mechanism', 'Lion Capital of Ashoka', 'Diamond Sutra'];
+  $('#rareList').html(rareNames.map(name => {
+    const item = items.find(entry => entry.name === name);
+    if (!item) return '';
+    return '<button data-view="' + item.id + '">' + img(item) +
+      '<h3>' + item.name + '</h3><p>' + item.description + '</p></button>';
+  }).join(''));
+
   render();
   counts();
   quiz();
-  timeline("");
-}
-
-// ---------- Search, filters and sorting work together ----------
-function render() {
-  const f = {
-    search: $("#search").val(),
-    category: $("#category").val(),
-    era: $("#era").val(),
-    sort: $("#sort").val(),
-  };
-  write(sessionStorage, "filters", f);
-  const q = f.search.toLowerCase();
-  const list = items.filter(
-    (i) =>
-      (i.name + i.origin + i.story).toLowerCase().includes(q) &&
-      (!f.category || i.category === f.category) &&
-      (!f.era || i.era === f.era),
-  );
-  list.sort((a, b) =>
-    f.sort === "name"
-      ? a.name.localeCompare(b.name)
-      : f.sort === "significance"
-        ? b.significance - a.significance
-        : a[f.sort] - b[f.sort],
-  );
-  $("#status").text(
-    list.length
-      ? list.length + " artifacts on display"
-      : "Nothing matches. Try another word or choose all periods.",
-  );
-  $("#gallery").html(list.map(card).join(""));
+  timeline('');
   fill();
 }
-function buttons(i) {
-  return `<div class="actions">
-    <button data-fav="${i.id}" aria-pressed="${favs.includes(i.id)}">${favs.includes(i.id) ? "Favourited" : "Favourite"}</button>
-    <button data-bag="${i.id}" aria-pressed="${bag.includes(i.id)}">${bag.includes(i.id) ? "In bag" : "Add to bag"}</button></div>`;
-}
-function card(i) {
-  return `<article class="piece"><button data-view="${i.id}">${img(i)}<h3>${i.name}</h3><p>${i.period}, ${i.origin}</p></button>${buttons(i)}</article>`;
-}
-function counts() {
-  $("#favCount").text(favs.length);
-  $("#bagCount").text(bag.length);
-}
 
-// ---------- Modal ----------
-function show(html) {
-  $("#modalBody").html(html);
-  const m = $("#modal")[0];
-  if (!m.open) m.showModal();
-  fill();
-}
-function openItem(id) {
-  const i = items.find((x) => x.id === id);
-  const seen = read(sessionStorage, "viewed", []);
-  if (!seen.includes(id)) write(sessionStorage, "viewed", [...seen, id]);
-  show(`${img(i)}<h2>${i.name}</h2><p>${i.category}. ${i.period}. ${i.origin}.</p>
-    <p>Historical significance: ${i.significance} out of 5 (curator's estimate)</p><p><strong>${i.description}</strong></p><p>${i.story}</p>${buttons(i)}`);
-}
-function openList(title, ids) {
-  show(
-    `<h2>${title}</h2>` +
-      (ids.length
-        ? items
-            .filter((i) => ids.includes(i.id))
-            .map(card)
-            .join("")
-        : "<p>Nothing saved yet. Add an artifact from the collection.</p>"),
-  );
-}
-function ledger() {
-  const dump = (s) =>
-    Object.keys(s)
-      .map((k) => k + " = " + s.getItem(k))
-      .join("\n") || "(empty)";
-  show(`<h2>How data is stored</h2><h3>Local storage (stays after closing)</h3><pre>${dump(localStorage)}</pre>
-    <h3>Session storage (cleared with the tab)</h3><pre>${dump(sessionStorage)}</pre><h3>AJAX requests</h3><pre>${log.join("\n")}</pre>`);
-}
+const scriptNotes = {
+  hieroglyphic: 'Formal picture-sign writing used for important religious and royal texts.',
+  demotic: 'A quicker, everyday Egyptian script used in documents and administration.',
+  greek: 'Ancient Greek helped scholars understand the meaning of the other two scripts.'
+};
 
-// ---------- Events (jQuery) ----------
-$(document).on("click", "[data-view]", function () {
-  openItem($(this).data("view"));
+$('#featured').on('click', '[data-script]', function () {
+  const script = $(this).data('script');
+  $('#featured [data-script]').attr('aria-pressed', false);
+  $(this).attr('aria-pressed', true);
+  $('#scriptNote').text(scriptNotes[script]);
 });
-$(document).on("click", "[data-fav], [data-bag]", function () {
-  const isFav = this.hasAttribute("data-fav");
-  const id = +(this.dataset.fav || this.dataset.bag);
-  let list = isFav ? favs : bag;
-  list = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
-  if (isFav) favs = list;
+$('#featured').on('click', '[data-stone-open]', function () {
+  const feature = items.find(item => item.name === 'Rosetta Stone');
+  if (feature) openItem(feature.id);
+});
+
+// ---------- Search, filters and sorting ----------
+function render() {
+  const filters = {
+    search: $('#search').val() || '',
+    category: $('#category').val() || '',
+    era: $('#era').val() || '',
+    sort: $('#sort').val() || 'id'
+  };
+
+  write(sessionStorage, 'filters', filters);
+  const query = filters.search.toLowerCase();
+
+  const list = items.filter(item =>
+    (item.name + ' ' + item.origin + ' ' + item.story).toLowerCase().includes(query) &&
+    (!filters.category || item.category === filters.category) &&
+    (!filters.era || item.era === filters.era)
+  );
+
+  list.sort((a, b) => {
+    if (filters.sort === 'name') return a.name.localeCompare(b.name);
+    if (filters.sort === 'significance') return b.significance - a.significance;
+    if (filters.sort === 'year') return a.year - b.year;
+    return a.id - b.id;
+  });
+
+  $('#status').text(list.length
+    ? list.length + ' artifacts on display'
+    : 'Nothing matches. Try another word or choose all periods.');
+
+  $('#gallery').html(list.map(card).join(''));
+  fill();
+}
+
+function buttons(item) {
+  return '<div class="actions">' +
+    '<button data-fav="' + item.id + '" aria-pressed="' + favs.includes(item.id) + '">' +
+      (favs.includes(item.id) ? 'Favourited' : 'Favourite') + '</button>' +
+    '<button data-bag="' + item.id + '" aria-pressed="' + bag.includes(item.id) + '">' +
+      (bag.includes(item.id) ? 'In bag' : 'Add to bag') + '</button>' +
+    '</div>';
+}
+
+function card(item) {
+  return '<article class="piece"><button data-view="' + item.id + '">' +
+    img(item) + '<h3>' + item.name + '</h3><p>' + item.period + ', ' + item.origin + '</p>' +
+    '</button>' + buttons(item) + '</article>';
+}
+
+function counts() {
+  $('#favCount').text(favs.length);
+  $('#bagCount').text(bag.length);
+}
+
+// ---------- Artifact details and saved lists ----------
+function show(html) {
+  $('#modalBody').html(html);
+  const modal = $('#modal')[0];
+  if (!modal.open) modal.showModal();
+  fill();
+}
+
+function openItem(id) {
+  const item = items.find(entry => entry.id === Number(id));
+  if (!item) return;
+
+  const seen = read(sessionStorage, 'viewed', []);
+  if (!seen.includes(item.id)) write(sessionStorage, 'viewed', [...seen, item.id]);
+
+  show(img(item) + '<h2>' + item.name + '</h2>' +
+    '<p>' + item.category + '. ' + item.period + '. ' + item.origin + '.</p>' +
+    '<p>Historical significance: ' + item.significance + ' out of 5 (curator’s estimate)</p>' +
+    '<p><strong>' + item.description + '</strong></p><p>' + item.story + '</p>' + buttons(item));
+}
+
+function openList(title, ids) {
+  const saved = items.filter(item => ids.includes(item.id));
+  show('<h2>' + title + '</h2>' +
+    (saved.length ? saved.map(card).join('') : '<p>Nothing saved yet. Add an artifact from the collection.</p>'));
+}
+
+// ---------- Events ----------
+$(document).on('click', '[data-view]', function () {
+  openItem(Number($(this).data('view')));
+});
+
+$(document).on('click', '[data-fav], [data-bag]', function () {
+  const isFavourite = this.hasAttribute('data-fav');
+  const id = Number(isFavourite ? this.dataset.fav : this.dataset.bag);
+  let list = isFavourite ? favs : bag;
+
+  list = list.includes(id) ? list.filter(value => value !== id) : [...list, id];
+
+  if (isFavourite) favs = list;
   else bag = list;
-  write(localStorage, isFav ? "favs" : "bag", list);
-  const on = list.includes(id);
-  $(isFav ? `[data-fav="${id}"]` : `[data-bag="${id}"]`)
-    .attr("aria-pressed", on)
-    .text(
-      isFav ? (on ? "Favourited" : "Favourite") : on ? "In bag" : "Add to bag",
-    );
+
+  write(localStorage, isFavourite ? 'favs' : 'bag', list);
+
+  const active = list.includes(id);
+  const selector = isFavourite ? '[data-fav="' + id + '"]' : '[data-bag="' + id + '"]';
+  $(selector)
+    .attr('aria-pressed', active)
+    .text(isFavourite ? (active ? 'Favourited' : 'Favourite') : (active ? 'In bag' : 'Add to bag'));
+
   counts();
 });
-$("[data-open]").on("click", function () {
-  const w = $(this).data("open");
-  if (w === "ledger") ledger();
-  else
-    openList(
-      w === "saved" ? "My museum" : "Collection bag",
-      w === "saved" ? favs : bag,
-    );
+
+$('[data-open]').on('click', function () {
+  const type = $(this).data('open');
+  openList(type === 'saved' ? 'My museum' : 'Collection bag', type === 'saved' ? favs : bag);
 });
-$("#close").on("click", () => $("#modal")[0].close());
-$("#search").on("input", render);
-$("#category, #era, #sort").on("change", render);
-$("#menu").on("click", function () {
-  $(this).attr("aria-expanded", $("nav").toggleClass("open").hasClass("open"));
+
+$('#close').on('click', () => $('#modal')[0].close());
+$('#modal').on('click', function (event) {
+  if (event.target === this) this.close();
 });
-$("nav").on("click", "a, button", () => $("nav").removeClass("open"));
-$("#reveal").on("click", () => {
+
+$('#search').on('input', render);
+$('#category, #era, #sort').on('change', render);
+
+$('#menu').on('click', function () {
+  const expanded = $('nav').toggleClass('open').hasClass('open');
+  $(this).attr('aria-expanded', expanded);
+});
+$('nav').on('click', 'a, button', () => $('nav').removeClass('open'));
+
+$('#reveal').on('click', () => {
   if (!items.length) return;
-  const i = items[Math.floor(Math.random() * items.length)];
-  $("#mysteryOut")
-    .hide()
-    .html(
-      `<button data-view="${i.id}">${img(i)}<h3>${i.name}</h3><p>Read its story</p></button>`,
-    )
+  const item = items[Math.floor(Math.random() * items.length)];
+  $('#mysteryOut').hide()
+    .html('<button data-view="' + item.id + '">' + img(item) +
+      '<h3>' + item.name + '</h3><p>Read its story</p></button>')
     .slideDown(600);
   fill();
 });
-// Gentle parallax on the featured photograph
-$(window).on("scroll", () => {
-  if (
-    innerWidth > 650 &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    $("#featured img").css(
-      "object-position",
-      "50% " + (50 - scrollY / 20) + "%",
-    );
+
+$(window).on('scroll', () => {
+  if (innerWidth > 900 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('#featured img').css('object-position', '50% ' + Math.max(35, 50 - scrollY / 35) + '%');
+  }
 });
 
-// ---------- Quiz (progress kept in session storage) ----------
+// ---------- Quiz: fresh randomized questions ----------
 const questions = [
-  [
-    "Which object helped decode hieroglyphs?",
-    ["Magna Carta", "Rosetta Stone", "Fra Mauro map"],
-    1,
-  ],
-  [
-    "Which map first used the name America?",
-    ["Waldseemüller map", "Fra Mauro map", "Diamond Sutra"],
-    0,
-  ],
-  [
-    "What was found in a shipwreck?",
-    ["Venus de Milo", "Lyres of Ur", "Antikythera mechanism"],
-    2,
-  ],
-  [
-    "Which camera sold for one dollar?",
-    ["Leica I", "Kodak Brownie", "Astrolabe"],
-    1,
-  ],
+  ['Which object helped scholars understand Egyptian hieroglyphs?', ['Rosetta Stone', 'Magna Carta', 'Fra Mauro map', 'Book of Kells'], 0],
+  ['Which map is famous for introducing the name America?', ['Fra Mauro map', 'Waldseemüller map', 'Ptolemy map', 'Hereford map'], 1],
+  ['Which ancient device used gears to model astronomical movements?', ['Astrolabe', 'Abacus', 'Antikythera mechanism', 'Sundial'], 2],
+  ['Which printed work is dated to 868 CE?', ['Book of Kells', 'Diamond Sutra', 'Magna Carta', 'Codex Sinaiticus'], 1],
+  ['Where was the Lion Capital of Ashoka originally raised?', ['Sarnath', 'Rome', 'Dunhuang', 'Cremona'], 0],
+  ['Which object was made by Antonio Stradivari?', ['Lyres of Ur', 'Leica I', 'Messiah Stradivarius', 'Kodak Brownie'], 2],
+  ['What was the main material of the famous Rosetta Stone?', ['Papyrus', 'Granite-like stone', 'Vellum', 'Bronze'], 1],
+  ['Which camera helped make photography more accessible around 1900?', ['Leica I', 'Kodak Brownie', 'Polaroid SX-70', 'Daguerreotype'], 1],
+  ['What was the Roman denarius primarily known as?', ['A silver coin', 'A world map', 'A musical instrument', 'A writing tool'], 0],
+  ['Which ancient objects are among the oldest known stringed instruments?', ['Lyres of Ur', 'Pocket watches', 'Astrolabes', 'Croeseid coins'], 0],
+  ['What was the Magna Carta associated with?', ['Limiting royal power', 'Naming America', 'Printing the first dated book', 'Measuring latitude'], 0],
+  ['What could an astrolabe help an astronomer determine?', ['Latitude', 'The age of a coin', 'The weight of a book', 'The depth of a shipwreck'], 0]
 ];
-function quiz(message = "") {
-  const s = read(sessionStorage, "quiz", { n: 0, score: 0 });
-  const q = questions[s.n];
-  $("#quizBox").html(
-    `<p role="status">${message}</p>` +
-      (q
-        ? `<h3>${q[0]}</h3>` +
-          q[1]
-            .map((a, k) => `<button data-answer="${k}">${a}</button>`)
-            .join("")
-        : `<h3>You scored ${s.score} out of ${questions.length}</h3>` +
-          questions
-            .map(([text, options, correct], n) => {
-              const pick = (s.picks || [])[n];
-              return `<div class="review"><strong>${text}</strong><br>Your answer: ${options[pick] ?? "not recorded"} (${pick === correct ? "right" : "wrong"})<br>Correct answer: ${options[correct]}</div>`;
-            })
-            .join("") +
-          '<button id="again">Play again</button>'),
+
+const QUESTIONS_PER_ROUND = 4;
+
+function shuffled(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function newQuizRound(previous = []) {
+  let round = shuffled(questions.map((_, index) => index)).slice(0, QUESTIONS_PER_ROUND);
+
+  if (round.every(index => previous.includes(index))) {
+    const replacement = shuffled(questions.map((_, index) => index).filter(index => !round.includes(index)))[0];
+    round[round.length - 1] = replacement;
+    round = shuffled(round);
+  }
+
+  return { n: 0, score: 0, picks: [], round };
+}
+
+function quiz(message = '') {
+  let state = read(sessionStorage, 'quiz', null);
+
+  if (!state || !Array.isArray(state.round) || state.round.length !== QUESTIONS_PER_ROUND) {
+    state = newQuizRound(read(sessionStorage, 'lastQuizRound', []));
+    write(sessionStorage, 'quiz', state);
+  }
+
+  const roundQuestions = state.round.map(index => questions[index]);
+  const question = roundQuestions[state.n];
+
+  $('#quizBox').html('<p role="status">' + message + '</p>' +
+    '<p>ROUND ' + Math.min(state.n + 1, QUESTIONS_PER_ROUND) + ' OF ' + QUESTIONS_PER_ROUND +
+    ' · SCORE ' + state.score + '</p>' +
+    (question
+      ? '<h3>' + question[0] + '</h3>' +
+        question[1].map((answer, index) => '<button data-answer="' + index + '">' + answer + '</button>').join('')
+      : '<h3>You scored ' + state.score + ' out of ' + QUESTIONS_PER_ROUND + '</h3>' +
+        roundQuestions.map(([questionText, options, correct], index) => {
+          const picked = (state.picks || [])[index];
+          return '<div class="review"><strong>' + questionText + '</strong><br>' +
+            'Your answer: ' + (options[picked] ?? 'not recorded') +
+            ' (' + (picked === correct ? 'right' : 'wrong') + ')<br>' +
+            'Correct answer: ' + options[correct] + '</div>';
+        }).join('') + '<button id="again">Play a new round</button>'
+    )
   );
 }
-$("#quizBox").on("click", "[data-answer]", function () {
-  const s = read(sessionStorage, "quiz", { n: 0, score: 0 });
-  const q = questions[s.n],
-    right = $(this).data("answer") === q[2];
-  write(sessionStorage, "quiz", {
-    n: s.n + 1,
-    score: s.score + right,
-    picks: [...(s.picks || []), $(this).data("answer")],
-  });
-  quiz(right ? "Correct." : "Not quite. The answer was " + q[1][q[2]] + ".");
+
+$('#quizBox').on('click', '[data-answer]', function () {
+  const state = read(sessionStorage, 'quiz', null);
+  if (!state || state.n >= QUESTIONS_PER_ROUND) return;
+
+  const question = questions[state.round[state.n]];
+  const picked = Number($(this).data('answer'));
+  const correct = picked === question[2];
+
+  const next = {
+    ...state,
+    n: state.n + 1,
+    score: state.score + Number(correct),
+    picks: [...(state.picks || []), picked]
+  };
+
+  write(sessionStorage, 'quiz', next);
+  quiz(correct ? 'Correct.' : 'Not quite. The answer was ' + question[1][question[2]] + '.');
 });
-$("#quizBox").on("click", "#again", () => {
-  sessionStorage.removeItem("quiz");
+
+$('#quizBox').on('click', '#again', () => {
+  const previous = read(sessionStorage, 'quiz', {});
+  write(sessionStorage, 'lastQuizRound', previous.round || []);
+  write(sessionStorage, 'quiz', newQuizRound(previous.round || []));
   quiz();
 });
 
-// ---------- Timeline: every artifact in date order ----------
+// ---------- Timeline ----------
 function timeline(era) {
-  const list = items
-    .filter((i) => !era || i.era === era)
-    .sort((a, b) => a.year - b.year);
-  $("#rail")
-    .html(
-      list
-        .map(
-          (
-            i,
-          ) => `<li><time>${i.year < 0 ? -i.year + " BCE" : i.year + " CE"}</time>
-    <button data-view="${i.id}">${img(i)}<strong>${i.name}</strong></button></li>`,
-        )
-        .join(""),
-    )
-    .scrollLeft(0);
+  const list = items.filter(item => !era || item.era === era).sort((a, b) => a.year - b.year);
+
+  $('#rail').html(list.map(item =>
+    '<li><time>' + (item.year < 0 ? -item.year + ' BCE' : item.year + ' CE') + '</time>' +
+    '<button data-view="' + item.id + '">' + img(item) + '<strong>' + item.name + '</strong></button></li>'
+  ).join('')).scrollLeft(0);
+
   fill();
 }
-$("[data-time]").on("click", function () {
-  $("[data-time]").attr("aria-pressed", false);
-  $(this).attr("aria-pressed", true);
-  timeline($(this).data("time"));
+
+$('[data-time]').on('click', function () {
+  $('[data-time]').attr('aria-pressed', false);
+  $(this).attr('aria-pressed', true);
+  timeline($(this).data('time'));
 });
-$("[data-move]").on("click", function () {
-  const rail = $("#rail");
-  rail
-    .stop()
-    .animate(
-      {
-        scrollLeft:
-          rail.scrollLeft() + $(this).data("move") * rail.width() * 0.8,
-      },
-      500,
-    );
+
+$('[data-move]').on('click', function () {
+  const rail = $('#rail');
+  rail.stop().animate({
+    scrollLeft: rail.scrollLeft() + $(this).data('move') * rail.width() * 0.8
+  }, 500);
+});
+
+// Begin loading only after the document and its elements are ready.
+$(async function () {
+  await loadItems();
 });
