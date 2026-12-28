@@ -1,57 +1,111 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Heritage Vault</title>
-<link rel="icon" href="assets/seal.svg">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header>
- <a class="brand" href="#top"><img src="assets/seal.svg" alt="">Heritage Vault</a>
- <button id="menu" aria-expanded="false">Menu</button>
- <nav>
-  <a href="#collection">Collection</a><a href="#timeline">Timeline</a><a href="#mystery">Mystery</a><a href="#quiz">Quiz</a>
-  <button data-open="saved">My museum (<span id="favCount">0</span>)</button>
-  <button data-open="bag">Bag (<span id="bagCount">0</span>)</button>
- </nav>
-</header>
-<main id="top">
- <section class="hero">
-  <h1>History you can hold on to</h1>
-  <p>A museum you can search, and a collector's shelf you can keep. Meet coins, maps, cameras and instruments, and the people behind them.</p>
-  <figure id="featured"></figure>
- </section>
- <section id="rare"><h2>Rare discoveries</h2><div id="rareList"></div></section>
- <section id="timeline">
-  <h2>4,500 years in one walk</h2>
-  <div class="tabs"><button data-time="" aria-pressed="true">Everything</button><button data-time="Ancient">Ancient</button><button data-time="Medieval">Medieval</button><button data-time="Modern">Modern</button></div>
-  <ol id="rail"></ol>
-  <div class="arrows"><button class="btn" data-move="-1">Earlier</button><button class="btn" data-move="1">Later</button></div>
- </section>
- <section id="collection">
-  <h2>The collection</h2>
-  <div class="controls">
-   <input id="search" type="search" placeholder="Search name, origin or story" aria-label="Search">
-   <select id="category" aria-label="Category"><option value="">All categories</option></select>
-   <select id="era" aria-label="Period"><option value="">All periods</option><option>Ancient</option><option>Medieval</option><option>Modern</option></select>
-   <select id="sort" aria-label="Sort"><option value="id">Curator's order</option><option value="year">Oldest first</option><option value="name">Name A to Z</option><option value="significance">Most significant</option></select>
-  </div>
-  <p id="status" role="status">Opening the vault…</p>
-  <div id="gallery"></div>
- </section>
- <section id="mystery"><h2>The covered case</h2><p>Something waits under the cloth.</p><button class="btn" id="reveal">Reveal an artifact</button><div id="mysteryOut"></div></section>
- <section id="quiz"><h2>Test your eye</h2><div id="quizBox"></div></section>
-</main>
-<footer>
- <p class="brand">Heritage Vault</p>
- <p>A student project. The bag saves a wish list only; nothing is sold. Photographs load from Wikipedia.</p>
- <button class="btn" data-open="ledger">See how data is stored</button>
-</footer>
-<dialog id="modal"><button id="close">Close</button><div id="modalBody"></div></dialog>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-<script src="data.js"></script>
-<script src="script.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Heritage Vault</title>
+    <link rel="icon" href="assets/seal.svg" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Figtree:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#top"
+        ><img src="assets/seal.svg" alt="" />Heritage Vault</a
+      >
+      <button id="menu" aria-expanded="false">Menu</button>
+      <nav>
+        <a href="#collection">Collection</a><a href="#timeline">Timeline</a
+        ><a href="#mystery">Mystery</a><a href="#quiz">Quiz</a>
+        <button data-open="saved">
+          My museum (<span id="favCount">0</span>)
+        </button>
+        <button data-open="bag">Bag (<span id="bagCount">0</span>)</button>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <h1>History you can hold on to</h1>
+        <p>
+          A museum you can search, and a collector's shelf you can keep. Meet
+          coins, maps, cameras and instruments, and the people behind them.
+        </p>
+        <figure id="featured"></figure>
+      </section>
+      <section id="rare">
+        <h2>Rare discoveries</h2>
+        <div id="rareList"></div>
+      </section>
+      <section id="timeline">
+        <h2>4,500 years in one walk</h2>
+        <div class="tabs">
+          <button data-time="" aria-pressed="true">Everything</button
+          ><button data-time="Ancient">Ancient</button
+          ><button data-time="Medieval">Medieval</button
+          ><button data-time="Modern">Modern</button>
+        </div>
+        <ol id="rail"></ol>
+        <div class="arrows">
+          <button class="btn" data-move="-1">Earlier</button
+          ><button class="btn" data-move="1">Later</button>
+        </div>
+      </section>
+      <section id="collection">
+        <h2>The collection</h2>
+        <div class="controls">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search name, origin or story"
+            aria-label="Search"
+          />
+          <select id="category" aria-label="Category">
+            <option value="">All categories</option>
+          </select>
+          <select id="era" aria-label="Period">
+            <option value="">All periods</option>
+            <option>Ancient</option>
+            <option>Medieval</option>
+            <option>Modern</option>
+          </select>
+          <select id="sort" aria-label="Sort">
+            <option value="id">Curator's order</option>
+            <option value="year">Oldest first</option>
+            <option value="name">Name A to Z</option>
+            <option value="significance">Most significant</option>
+          </select>
+        </div>
+        <p id="status" role="status">Opening the vault…</p>
+        <div id="gallery"></div>
+      </section>
+      <section id="mystery">
+        <h2>The covered case</h2>
+        <p>Something waits under the cloth.</p>
+        <button class="btn" id="reveal">Reveal an artifact</button>
+        <div id="mysteryOut"></div>
+      </section>
+      <section id="quiz">
+        <h2>Test your eye</h2>
+        <div id="quizBox"></div>
+      </section>
+    </main>
+    <footer>
+      <p class="brand">Heritage Vault</p>
+      <p>
+        A student project. The bag saves a wish list only; nothing is sold.
+        Photographs load from Wikipedia.
+      </p>
+      <button class="btn" data-open="ledger">See how data is stored</button>
+    </footer>
+    <dialog id="modal">
+      <button id="close">Close</button>
+      <div id="modalBody"></div>
+    </dialog>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+  </body>
 </html>
