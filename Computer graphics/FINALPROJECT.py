@@ -127,7 +127,7 @@ def update_battery(is_day, solar_power):
     return status, battery_percent
 
 
-def draw_text(solar_power, battery_percent, status):
+def draw_text(solar_power, battery_percent, status, is_day):
     if is_day:
         text1 = font.render(f"Solar Power: {int(solar_power)} W", True, (0, 0, 0))
         text2 = font.render(f"Battery: {int(battery_percent)} %", True, (0, 0, 0))
@@ -163,7 +163,7 @@ while running:
     solar_power = calculate_solar_power(is_day)
     status, battery_percent = update_battery(is_day, solar_power)
 
-    draw_text(solar_power, battery_percent, status)
+    draw_text(solar_power, battery_percent, status, is_day)
 
     pygame.display.flip()
     clock.tick(90)
