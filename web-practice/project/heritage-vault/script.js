@@ -2,10 +2,18 @@ let items = [];
 const log = []; // AJAX requests, shown in the data panel
 
 // ---------- Storage helpers ----------
-const read = (store, key, fallback) => JSON.parse(store.getItem(key)) ?? fallback;
-const write = (store, key, value) => store.setItem(key, JSON.stringify(value));
+const read = (store, key, fallback) => {
+  try { return JSON.parse(store.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+};
+const write = (store, key, value) => {
+  try { store.setItem(key, JSON.stringify(value)); return true; }
+  catch { log.push('Storage unavailable: ' + key); return false; }
+};
 let favs = read(localStorage, 'favs', []);
 let bag = read(localStorage, 'bag', []);
+if (!Array.isArray(favs)) favs = [];
+if (!Array.isArray(bag)) bag = [];
 
 // ---------- AJAX 1: load our JSON file ----------
 $.getJSON('product.json')
@@ -33,16 +41,22 @@ function searchPhoto(item) {
     action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: 6, gsrlimit: 1,
     gsrsearch: 'filetype:bitmap ' + item.wiki + ' camera'.repeat(item.category === 'Cameras'),
     prop: 'imageinfo', iiprop: 'url', iiurlwidth: 500
-  }).then(d => { log.push('GET Commons: ' + item.name); return Object.values(d.query.pages)[0].imageinfo[0].thumburl; });
+  }).then(d => {
+    log.push('GET Commons: ' + item.name);
+    const pages = d.query && d.query.pages ? Object.values(d.query.pages) : [];
+    return pages[0]?.imageinfo?.[0]?.thumburl || '';
+  });
 }
-function img(item) { return `<img class="photo" data-id="${item.id}" alt="${item.name}">`; }
+function img(item) { return `<img class="photo" data-id="${item.id}" alt="${$('<div>').text(item.name).html()}" loading="lazy">`; }
 function fill() {
   $('img[data-id]:not([src])').each(function () {
     const el = $(this), item = items.find(i => i.id === el.data('id'));
+    if (!item) { el.replaceWith('<p>Photograph unavailable.</p>'); return; }
     loadPhoto(item).then(src => {
+      if (!src) { el.replaceWith('<p>Photograph unavailable.</p>'); return; }
       el.one('error', () => el.replaceWith('<p>Photograph unavailable.</p>'));
-      el.hide().attr('src', src).fadeIn(700);
-    }, () => el.replaceWith('<p>Photograph unavailable.</p>'));
+      el.hide().attr('src', src).fadeIn(500);
+    }).catch(() => el.replaceWith('<p>Photograph unavailable.</p>'));
   });
 }
 
@@ -68,7 +82,7 @@ function render() {
   const list = items.filter(i =>
     (i.name + i.origin + i.story).toLowerCase().includes(q) &&
     (!f.category || i.category === f.category) && (!f.era || i.era === f.era));
-  list.sort((a, b) => f.sort === 'name' ? a.name.localeCompare(b.name) : f.sort === 'significance' ? b.significance - a.significance : a[f.sort] - b[f.sort]);
+  list.sort((a, b) => f.sort === 'name' ? a.name.localeCompare(b.name) : f.sort === 'significance' ? b.significance - a.significance : f.sort === 'year' ? a.year - b.year : a.id - b.id);
   $('#status').text(list.length ? list.length + ' artifacts on display' : 'Nothing matches. Try another word or choose all periods.');
   $('#gallery').html(list.map(card).join(''));
   fill();
@@ -102,7 +116,7 @@ function ledger() {
 }
 
 // ---------- Events (jQuery) ----------
-$(document).on('click', '[data-view]', function () { openItem($(this).data('view')); });
+$(document).on('click', '[data-view]', function () { openItem(Number($(this).data('view'))); });
 $(document).on('click', '[data-fav], [data-bag]', function () {
   const isFav = this.hasAttribute('data-fav');
   const id = +(this.dataset.fav || this.dataset.bag);
@@ -119,6 +133,9 @@ $('[data-open]').on('click', function () {
   if (w === 'ledger') ledger(); else openList(w === 'saved' ? 'My museum' : 'Collection bag', w === 'saved' ? favs : bag);
 });
 $('#close').on('click', () => $('#modal')[0].close());
+$('#modal').on('click', function (event) {
+  if (event.target === this) this.close();
+});
 $('#search').on('input', render);
 $('#category, #era, #sort').on('change', render);
 $('#menu').on('click', function () { $(this).attr('aria-expanded', $('nav').toggleClass('open').hasClass('open')); });
@@ -130,7 +147,10 @@ $('#reveal').on('click', () => {
   fill();
 });
 // Gentle parallax on the featured photograph
-$(window).on('scroll', () => { if (innerWidth > 650 && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('#featured img').css('object-position', '50% ' + (50 - scrollY / 20) + '%'); });
+$(window).on('scroll', () => {
+  if (innerWidth > 900 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('#featured img').css('object-position', '50% ' + Math.max(35, 50 - scrollY / 35) + '%');
+});
 
 // ---------- Quiz (progress kept in session storage) ----------
 const questions = [
