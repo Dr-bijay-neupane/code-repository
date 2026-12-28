@@ -56,20 +56,6 @@ section{padding:7rem 7vw;scroll-margin-top:5rem}
 .arrows{display:flex;gap:.8rem}
 .btn{border:1px solid currentColor;border-radius:99px;padding:.65rem 1.5rem;background:transparent;transition:background .2s,color .2s,transform .2s}
 .btn:hover{background:var(--gold);color:var(--ink);border-color:var(--gold);transform:translateY(-2px)}
-.controls{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(130px,1fr));gap:.7rem}
-.controls>*{min-width:0;border:1px solid rgba(241,234,219,.3);border-radius:99px;padding:.75rem 1rem;background:rgba(10,20,15,.18)}
-.controls input::placeholder{color:#c0cabb}
-.controls select{cursor:pointer}.controls option{color:var(--ink);background:var(--paper)}
-#status{margin:1.3rem 0 2rem;color:#c3cdbf;font-size:.95rem}
-#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:3.5rem 2rem}
-.piece>button{display:block;width:100%;text-align:left;overflow:hidden;border:0;background:none}
-.piece .photo{height:300px;border-radius:4px;transition:transform .5s;filter:saturate(.85)}
-.piece>button:hover .photo{transform:scale(1.04)}
-.piece h3{font-size:1.7rem;line-height:1.08;margin:1rem 0 .45rem}
-.piece>button p{color:#c3cdbf;font-size:.9rem}
-.actions{display:flex;gap:1.5rem;margin-top:.5rem;flex-wrap:wrap}
-.actions button{color:#e0c17c;text-decoration:underline;background:none;border:0;padding:0}
-.actions button[aria-pressed=true]{font-weight:700;text-decoration:none}
 #mystery{background:var(--forest-deep);text-align:center;position:relative;overflow:hidden}
 #mystery:before,#mystery:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(197,161,91,.25);border-radius:50%;pointer-events:none}
 #mystery:before{left:-100px;top:-100px}#mystery:after{right:-100px;bottom:-140px}
@@ -113,15 +99,14 @@ pre{white-space:pre-wrap;word-break:break-word;background:#e6dece;color:var(--in
  #rareList button:nth-child(3){grid-column:1/-1;width:75%;margin:auto}
  #timeline{padding-right:0}
  #rail li{flex-basis:230px}
- .controls{grid-template-columns:1fr 1fr}.controls #search{grid-column:1/-1}
+
 }
 @media(max-width:420px){
  .brand{font-size:1.5rem}.brand img{width:30px}
  #rareList{grid-template-columns:1fr}
  #rareList button:nth-child(3){grid-column:auto;width:100%}
  #rareList .photo{height:290px}
- .controls{grid-template-columns:1fr}
- .controls #search{grid-column:auto}
+
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
