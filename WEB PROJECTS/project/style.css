@@ -54,3 +54,19 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--night);padding:1r
  #rareList button{display:block}#rareList .photo{height:260px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+
+
+/* Interactive Rosetta Stone explorer */
+#featured{cursor:default}
+#featured .stone-explorer{position:relative;margin:1.25rem auto 0;max-width:440px;text-align:left}
+#featured .explorer-label{font-size:.68rem;letter-spacing:.18em;color:var(--brass);margin-bottom:.75rem}
+#featured .script-tabs{display:flex;flex-wrap:wrap;gap:.45rem}
+#featured .script-tabs button{border:1px solid rgba(217,180,91,.55);border-radius:99px;padding:.45rem .8rem;background:transparent;color:var(--ivory);font-size:.78rem;transition:background .2s,color .2s}
+#featured .script-tabs button[aria-pressed=true]{background:var(--brass);color:var(--deep)}
+#featured #scriptNote{min-height:3.2em;margin:.8rem 0;color:var(--sky);font-size:.9rem}
+#featured .stone-more{border-bottom:1px solid var(--brass);padding:.35rem 0;color:var(--brass);font-size:.9rem}
+#featured .stone-more:hover{color:white}
+@media(max-width:700px){
+ #featured .stone-explorer{text-align:center}
+ #featured .script-tabs{justify-content:center}
+}
