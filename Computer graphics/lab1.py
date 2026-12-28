@@ -5,6 +5,9 @@ def DDA(x1,y1,x2,y2):
         steps=abs(dx)
     else:
         steps=abs(dy)
+    if steps == 0:
+        print(round(x1), round(y1))
+        return
     xinc=dx/steps
     yinc=dy/steps
     x=x1
