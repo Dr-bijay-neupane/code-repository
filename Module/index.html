@@ -3,10 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>ES Modules - Price Calculator</title>
     <link rel="stylesheet" href="style.css">
+    <script type="module" src="main.js" defer></script>
 </head>
 <body>
-    <script src="main.js"></script>
+    <main class="card">
+        <h1>Price Calculator</h1>
+        <p>Calculate tax and the final price using JavaScript modules.</p>
+
+        <label for="priceInput">Product price ($)</label>
+        <input id="priceInput" type="number" min="0.01" step="0.01" placeholder="Enter product price">
+
+        <button id="calcBtn" type="button">Calculate total</button>
+        <p id="errorMessage" class="error" role="alert"></p>
+
+        <section id="resultBox" class="hidden" aria-live="polite">
+            <p>Tax (13%): <strong id="taxDisplay">$0.00</strong></p>
+            <p>Shipping: <strong id="shippingDisplay">$50.00</strong></p>
+            <p>Final total: <strong id="totalDisplay">$0.00</strong></p>
+        </section>
+    </main>
 </body>
 </html>
