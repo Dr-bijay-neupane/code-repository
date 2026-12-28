@@ -132,30 +132,64 @@ $('#reveal').on('click', () => {
 // Gentle parallax on the featured photograph
 $(window).on('scroll', () => { if (innerWidth > 650 && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('#featured img').css('object-position', '50% ' + (50 - scrollY / 20) + '%'); });
 
-// ---------- Quiz (progress kept in session storage) ----------
+// ---------- Quiz: a fresh set of questions for each play ----------
+// Each round selects four questions from this larger question bank.
 const questions = [
   ['Which object helped decode hieroglyphs?', ['Magna Carta', 'Rosetta Stone', 'Fra Mauro map'], 1],
   ['Which map first used the name America?', ['Waldseemüller map', 'Fra Mauro map', 'Diamond Sutra'], 0],
   ['What was found in a shipwreck?', ['Venus de Milo', 'Lyres of Ur', 'Antikythera mechanism'], 2],
-  ['Which camera sold for one dollar?', ['Leica I', 'Kodak Brownie', 'Astrolabe'], 1]
+  ['Which camera sold for one dollar?', ['Leica I', 'Kodak Brownie', 'Astrolabe'], 1],
+  ['What was an astrolabe mainly used to do?', ['Measure the position of stars', 'Print books', 'Weigh coins'], 0],
+  ['Which material was commonly used for ancient Egyptian writing?', ['Papyrus', 'Plastic', 'Silk'], 0],
+  ['What is the Magna Carta best known for?', ['Limiting the king’s power', 'Mapping the oceans', 'Inventing the calendar'], 0],
+  ['Which ancient civilisation built the Colosseum?', ['Romans', 'Maya', 'Persians'], 0],
+  ['What was the primary purpose of a sundial?', ['Tell time using the Sun', 'Navigate underground', 'Store water'], 0],
+  ['The Antikythera mechanism is associated with which civilisation?', ['Ancient Greek', 'Ancient Chinese', 'Aztec'], 0],
+  ['Which invention helped make books more widely available in Europe?', ['Movable-type printing press', 'Steam locomotive', 'Telescope'], 0],
+  ['What was a sextant used for?', ['Navigation', 'Cooking', 'Weaving'], 0]
 ];
+
+function makeQuizRound() {
+  const previous = read(sessionStorage, 'lastQuizRound', []);
+  let round = [];
+  // Avoid giving the exact same four questions twice in a row.
+  do {
+    round = [...questions.keys()].sort(() => Math.random() - 0.5).slice(0, 4);
+  } while (round.length === previous.length && round.every((value, index) => value === previous[index]));
+  write(sessionStorage, 'lastQuizRound', round);
+  return round;
+}
+
 function quiz(message = '') {
-  const s = read(sessionStorage, 'quiz', { n: 0, score: 0 });
-  const q = questions[s.n];
+  let s = read(sessionStorage, 'quiz', null);
+  if (!s) {
+    s = { n: 0, score: 0, picks: [], round: makeQuizRound() };
+    write(sessionStorage, 'quiz', s);
+  }
+  const roundQuestions = s.round.map(index => questions[index]);
+  const q = roundQuestions[s.n];
   $('#quizBox').html(`<p role="status">${message}</p>` + (q
-    ? `<h3>${q[0]}</h3>` + q[1].map((a, k) => `<button data-answer="${k}">${a}</button>`).join('')
-    : `<h3>You scored ${s.score} out of ${questions.length}</h3>` + questions.map(([text, options, correct], n) => {
-      const pick = (s.picks || [])[n];
+    ? `<p>Question ${s.n + 1} of ${roundQuestions.length}</p><h3>${q[0]}</h3>` + q[1].map((a, k) => `<button data-answer="${k}">${a}</button>`).join('')
+    : `<h3>You scored ${s.score} out of ${roundQuestions.length}</h3>` + roundQuestions.map(([text, options, correct], n) => {
+      const pick = s.picks[n];
       return `<div class="review"><strong>${text}</strong><br>Your answer: ${options[pick] ?? 'not recorded'} (${pick === correct ? 'right' : 'wrong'})<br>Correct answer: ${options[correct]}</div>`;
     }).join('') + '<button id="again">Play again</button>'));
 }
 $('#quizBox').on('click', '[data-answer]', function () {
-  const s = read(sessionStorage, 'quiz', { n: 0, score: 0 });
-  const q = questions[s.n], right = $(this).data('answer') === q[2];
-  write(sessionStorage, 'quiz', { n: s.n + 1, score: s.score + right, picks: [...(s.picks || []), $(this).data('answer')] });
+  const s = read(sessionStorage, 'quiz', null);
+  if (!s) return;
+  const q = questions[s.round[s.n]], answer = Number($(this).data('answer'));
+  const right = answer === q[2];
+  s.n++;
+  s.score += Number(right);
+  s.picks.push(answer);
+  write(sessionStorage, 'quiz', s);
   quiz(right ? 'Correct.' : 'Not quite. The answer was ' + q[1][q[2]] + '.');
 });
-$('#quizBox').on('click', '#again', () => { sessionStorage.removeItem('quiz'); quiz(); });
+$('#quizBox').on('click', '#again', () => {
+  sessionStorage.removeItem('quiz');
+  quiz();
+});
 
 // ---------- Timeline: every artifact in date order ----------
 function timeline(era) {
