@@ -76,7 +76,32 @@ function start() {
   const f = read(sessionStorage, 'filters', {});
   $('#search').val(f.search || ''); $('#category').val(f.category || ''); $('#era').val(f.era || ''); $('#sort').val(f.sort || 'id');
   const feature = items.find(i => i.name === 'Rosetta Stone');
-  $('#featured').html(img(feature) + `<figcaption>${feature.name}, ${feature.period}</figcaption>`).on('click', () => openItem(feature.id));
+  // Interactive hero: explore the three writing systems found on the Rosetta Stone.
+  $('#featured').html(`
+    ${img(feature)}
+    <figcaption>${feature.name} <span>· ${feature.period}</span></figcaption>
+    <div class="stone-explorer" aria-label="Explore the Rosetta Stone inscriptions">
+      <p class="explorer-label">THREE SCRIPTS · ONE DECREE</p>
+      <div class="script-tabs" role="group" aria-label="Choose an inscription">
+        <button type="button" data-script="hieroglyphic" aria-pressed="true">Hieroglyphic</button>
+        <button type="button" data-script="demotic" aria-pressed="false">Demotic</button>
+        <button type="button" data-script="greek" aria-pressed="false">Ancient Greek</button>
+      </div>
+      <p id="scriptNote" aria-live="polite">Formal picture-sign writing used for important religious and royal texts.</p>
+      <button type="button" class="stone-more" data-stone-open>Explore the artifact <span>↗</span></button>
+    </div>`);
+  const scriptNotes = {
+    hieroglyphic: 'Formal picture-sign writing used for important religious and royal texts.',
+    demotic: 'A quicker, everyday Egyptian script used in documents and administration.',
+    greek: 'Ancient Greek, readable to many scholars, helped unlock the meaning of the other two scripts.'
+  };
+  $('#featured [data-script]').on('click', function () {
+    const script = $(this).data('script');
+    $('#featured [data-script]').attr('aria-pressed', false);
+    $(this).attr('aria-pressed', true);
+    $('#scriptNote').text(scriptNotes[script]);
+  });
+  $('#featured [data-stone-open]').on('click', () => openItem(feature.id));
   $('#rareList').html(['Antikythera mechanism', 'Lion Capital of Ashoka', 'Diamond Sutra'].map(n => {
     const i = items.find(x => x.name === n);
     return `<button data-view="${i.id}">${img(i)}<h3>${i.name}</h3><p>${i.description}</p></button>`;
